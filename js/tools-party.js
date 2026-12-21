@@ -1,8 +1,8 @@
 // Kortbunker, flaske, tilfældig spiller, fingervælger, mønt, timer, pointtavle, hold, turnering,
 // tegnelærred, 21-regler, Buzz, Kaptajn Bølle og Paranoia.
-import { h, clear, shuffle, rnd, pick, players, playersGate, holdButton, segmented, countdown321, timerRing, confetti, countUp, pop, buzz, beep, store, plural, reducedMotion, sfx } from './ui.js?v=mxxly1v9';
-import { DECKS, DRAW_WORDS, BOLLE_STEPS } from './data.js?v=mxxly1v9';
-import { createBottle } from './three-stage.js?v=mxxly1v9';
+import { h, clear, shuffle, rnd, pick, players, playersGate, holdButton, segmented, countdown321, timerRing, confetti, countUp, scoreFly, pop, buzz, beep, store, plural, reducedMotion, sfx } from './ui.js?v=mxxn0rtq';
+import { DECKS, DRAW_WORDS, BOLLE_STEPS } from './data.js?v=mxxn0rtq';
+import { createBottle, createCoin } from './three-stage.js?v=mxxn0rtq';
 
 const btn = (label, onclick, cls = 'btn btn-accent btn-block') => h('button', { class: cls, type: 'button', onclick }, label);
 const WATER = { lead: 'Vandpause', text: 'Alle tager en tår vand.' };
@@ -34,6 +34,8 @@ function promptStack(deckKeyOrCards, { water = true } = {}) {
   const count = h('p', { class: 'hint prompt-count' });
   const el = h('div', { class: 'prompt-wrap' }, slot, count);
   const api = { el, onNext: null };
+  // Retningen på det seneste swipe: det gamle kort flyver ud til den side. Uden swipe til venstre.
+  let swipe = 0;
   api.next = () => {
     sfx('card');
     shown++;
@@ -50,6 +52,10 @@ function promptStack(deckKeyOrCards, { water = true } = {}) {
       text = order[i];
     }
     [...slot.children].forEach((old) => {
+      if (swipe > 0) {
+        old.style.setProperty('--out-x', '70%');
+        old.style.setProperty('--out-r', '12deg');
+      }
       old.classList.add('prompt-out');
       old.removeAttribute('aria-live');
       setTimeout(() => old.remove(), reducedMotion() ? 0 : 260);
@@ -64,7 +70,14 @@ function promptStack(deckKeyOrCards, { water = true } = {}) {
   let x0 = null;
   slot.addEventListener('pointerdown', (e) => (x0 = e.clientX));
   slot.addEventListener('pointerup', (e) => {
-    if (x0 != null && Math.abs(e.clientX - x0) > 56) api.next();
+    if (x0 != null && Math.abs(e.clientX - x0) > 56) {
+      swipe = e.clientX - x0;
+      try {
+        api.next();
+      } finally {
+        swipe = 0;
+      }
+    }
     x0 = null;
   });
   slot.addEventListener('pointercancel', () => (x0 = null));
@@ -316,19 +329,48 @@ export function fingers(root) {
 
 // ---------- Mønt ----------
 function coinWidget() {
+  // Flad mønt som reserve. Kan telefonen lave 3D, erstattes den af en rigtig mønt, der kastes med fysik.
   const coin = h('div', { class: 'coin' }, h('div', { class: 'coin-face coin-a' }, 'Krone'), h('div', { class: 'coin-face coin-b' }, 'Plat'));
   const el = h('div', { class: 'coin-stage' }, coin);
   let turns = 0;
+  let coin3d = null;
+  let dead = false;
+  let shown = 'Krone';
+  let flipping = null;
+  requestAnimationFrame(() => {
+    if (dead || !el.isConnected) return;
+    const host = h('div', { class: 'coin-3d' });
+    el.append(host);
+    createCoin(host).then(async (api) => {
+      if (!api) return host.remove();
+      // Et fladt kast i gang får lov at lande, og 3D-mønten overtager med samme side opad.
+      while (flipping) await flipping;
+      if (dead) return api.dispose();
+      api.show(shown);
+      coin3d = api;
+      el.classList.add('is-3d');
+    });
+  });
   return {
     el,
+    dispose() {
+      dead = true;
+      if (coin3d) coin3d.dispose();
+    },
     flip() {
+      buzz(20);
+      if (coin3d) return coin3d.flip();
       const krone = rnd(2) === 0;
       turns += 5 + rnd(3) * 2;
       // lige antal halve omgange viser krone
       if ((turns % 2 === 0) !== krone) turns++;
       coin.style.transform = `rotateX(${turns * 180}deg)`;
-      buzz(20);
-      return new Promise((res) => setTimeout(() => res(krone ? 'Krone' : 'Plat'), reducedMotion() ? 60 : 1150));
+      shown = krone ? 'Krone' : 'Plat';
+      flipping = new Promise((res) => setTimeout(() => {
+        flipping = null;
+        res(shown);
+      }, reducedMotion() ? 60 : 1150));
+      return flipping;
     },
   };
 }
@@ -343,6 +385,7 @@ export function coin(root) {
     b.disabled = false;
   });
   root.append(h('div', { class: 'tool' }, w.el, out, h('div', { class: 'tool-actions' }, b)));
+  return () => w.dispose();
 }
 
 export function paranoia(root) {
@@ -367,6 +410,7 @@ export function paranoia(root) {
     b.disabled = false;
   });
   root.append(h('div', { class: 'tool' }, w.el, out, h('div', { class: 'tool-actions' }, b, hold), view, spiceToggle()));
+  return () => w.dispose();
 }
 
 // ---------- Timer og nedtælling ----------
@@ -409,6 +453,7 @@ export function score(root) {
         pts[i] += d;
         if (d > 0) sfx('point');
         countUp(v, pts[i], 180);
+        scoreFly(v, d);
         buzz(10);
         save();
       };
@@ -458,12 +503,15 @@ export function teams(root) {
         g.forEach((n) => ul.append(h('li', {}, n)));
         grid.append(
           h('section', { class: 'team team-' + t }, h('h3', { class: 'tool-title' }, `Hold ${t + 1}`), ul, h('div', { class: 'team-score' }, h('span', {}, 'Vundne runder'), v, h('button', { class: 'step-b', type: 'button', 'aria-label': `En runde fra hold ${t + 1}`, onclick: () => {
+            const before = wins[t];
             wins[t] = Math.max(0, wins[t] - 1);
             countUp(v, wins[t], 180);
+            scoreFly(v, wins[t] - before);
             buzz(10);
           } }, '−'), h('button', { class: 'step-b step-plus', type: 'button', 'aria-label': `En runde til hold ${t + 1}`, onclick: () => {
             wins[t]++;
             countUp(v, wins[t], 180);
+            scoreFly(v, 1);
             buzz(15);
           } }, '+'))),
         );
@@ -680,6 +728,7 @@ export function draw(root, ctx) {
         const before = pts[t];
         pts[t] = Math.max(0, pts[t] + d);
         countUp(v, pts[t], 200);
+        scoreFly(v, pts[t] - before);
         buzz(d > 0 ? 15 : 10);
         if (d > 0) sfx('point');
         if (d > 0 && before < 10 && pts[t] >= 10) confetti();

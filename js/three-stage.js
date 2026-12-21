@@ -1,6 +1,6 @@
 // 3D-scener: terninger (med raflebæger) og flaske. Three.js hentes kun, når det skal bruges.
 // Kan telefonen ikke lave 3D, bruges flade terninger og en tegnet flaske i stedet.
-import { h, rollDie, reducedMotion, die2d, clear, diceHit } from './ui.js?v=mxxly1v9';
+import { h, rollDie, reducedMotion, die2d, clear, diceHit } from './ui.js?v=mxxn0rtq';
 
 let threePromise = null;
 function loadThree() {
@@ -665,5 +665,200 @@ function fallbackBottle(container) {
     el.remove();
     container.classList.remove('stage');
   };
+  return api;
+}
+
+// ---------- Mønt ----------
+// createCoin(container) -> Promise<api | null>. api: flip() -> Promise<'Krone' | 'Plat'>, dispose().
+// Kan telefonen ikke lave 3D, returneres null, og den flade mønt bruges i stedet.
+export async function createCoin(container) {
+  try {
+    const { THREE } = await loadThreeSoon();
+    if (!container.isConnected) return null;
+    container.classList.add('stage');
+    return webglCoin(THREE, container);
+  } catch {
+    return null;
+  }
+}
+
+function coinTexture(THREE, side) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 512;
+  const g = c.getContext('2d');
+  const krone = side === 'Krone';
+  g.fillStyle = krone ? '#f5b841' : '#efe2bd';
+  g.fillRect(0, 0, 512, 512);
+  // Cylinderens endeflader har drejede UV'er, så motivet drejes, så det står ret op set fra spilleren.
+  g.translate(256, 256);
+  g.rotate(krone ? -Math.PI / 2 : Math.PI / 2);
+  g.translate(-256, -256);
+  // Rand og prikker langs kanten
+  g.strokeStyle = krone ? '#b9801a' : '#a8996f';
+  g.lineWidth = 14;
+  g.beginPath();
+  g.arc(256, 256, 226, 0, Math.PI * 2);
+  g.stroke();
+  g.fillStyle = krone ? '#b9801a' : '#a8996f';
+  for (let i = 0; i < 28; i++) {
+    const a = (i / 28) * Math.PI * 2;
+    g.beginPath();
+    g.arc(256 + Math.cos(a) * 198, 256 + Math.sin(a) * 198, 5, 0, Math.PI * 2);
+    g.fill();
+  }
+  g.fillStyle = krone ? '#5a3a06' : '#4a4128';
+  if (krone) {
+    // En enkel krone
+    g.beginPath();
+    g.moveTo(150, 250);
+    g.lineTo(150, 150);
+    g.lineTo(203, 205);
+    g.lineTo(256, 130);
+    g.lineTo(309, 205);
+    g.lineTo(362, 150);
+    g.lineTo(362, 250);
+    g.closePath();
+    g.fill();
+    g.fillRect(150, 262, 212, 26);
+  } else {
+    g.font = '800 190px "Bricolage Grotesque", system-ui, sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText('1', 256, 205);
+  }
+  g.font = '800 62px "Bricolage Grotesque", system-ui, sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(side, 256, 360);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+function webglCoin(THREE, container) {
+  const stage = makeStage(THREE, container, { fov: 30 });
+  const { scene, camera, tween } = stage;
+  const R = 1.35;
+  const TH = 0.17;
+  const edge = new THREE.MeshStandardMaterial({ color: 0xc9952a, roughness: 0.4, metalness: 0.75 });
+  const top = new THREE.MeshStandardMaterial({ map: coinTexture(THREE, 'Krone'), roughness: 0.42, metalness: 0.35 });
+  const bottom = new THREE.MeshStandardMaterial({ map: coinTexture(THREE, 'Plat'), roughness: 0.42, metalness: 0.35 });
+  const coin = new THREE.Mesh(new THREE.CylinderGeometry(R, R, TH, 64), [edge, top, bottom]);
+  coin.castShadow = true;
+  // spinner vender mønten (krone/plat), wob giver vuggen til sidst, og yaw drejer den fladt på bordet.
+  const yaw = new THREE.Group();
+  const wob = new THREE.Group();
+  wob.add(coin);
+  yaw.add(wob);
+  scene.add(yaw);
+  yaw.position.y = TH / 2;
+
+  stage.setResize((aspect) => {
+    const tan = Math.tan((camera.fov * Math.PI) / 360);
+    const dist = Math.max(2.1 / (tan * aspect), 2.2 / tan);
+    camera.position.copy(new THREE.Vector3(0, 1, 0.42).normalize().multiplyScalar(dist));
+    camera.lookAt(0, 0.9, 0);
+    camera.updateProjectionMatrix();
+  });
+
+  let side = 'Krone';
+  let busy = false;
+  const G = 22;
+  const wobAxis = new THREE.Vector3();
+  const api = {
+    is3d: true,
+    // Vis en bestemt side uden kast (når den flade mønt allerede har vist et resultat).
+    show(s) {
+      side = s;
+      coin.rotation.x = s === 'Krone' ? 0 : Math.PI;
+      stage.kick();
+    },
+    async flip() {
+      if (busy) return side;
+      busy = true;
+      const next = Math.random() < 0.5 ? 'Krone' : 'Plat';
+      const from = side === 'Krone' ? 0 : Math.PI;
+      if (dur(1000) < 200) {
+        side = next;
+        coin.rotation.x = side === 'Krone' ? 0 : Math.PI;
+        stage.kick();
+        busy = false;
+        return side;
+      }
+      // Kastet: lige op med tilfældig kraft. Mønten snurrer et helt antal halve omgange, så den lander fladt.
+      const v0 = 8 + Math.random() * 2;
+      const T = (2 * v0) / G;
+      let halves = 6 + Math.floor(Math.random() * 6);
+      if ((halves % 2 === 0) !== (next === side)) halves++;
+      const dirSign = Math.random() < 0.5 ? -1 : 1;
+      const yaw0 = yaw.rotation.y;
+      const yawAll = (Math.random() - 0.5) * 0.5 - yaw0;
+      const driftX = (Math.random() - 0.5) * 0.7;
+      const driftZ = (Math.random() - 0.5) * 0.5;
+      const x0 = yaw.position.x;
+      const z0 = yaw.position.z;
+      // To små hop efter landingen, og så vugger mønten til ro.
+      const b1 = v0 * (0.2 + Math.random() * 0.1);
+      const t1 = (2 * b1) / G;
+      const b2 = b1 * 0.4;
+      const t2 = (2 * b2) / G;
+      const settle = 0.55 + Math.random() * 0.25;
+      const total = T + t1 + t2 + settle;
+      const hits = [
+        { t: T, s: 1, done: false },
+        { t: T + t1, s: 0.5, done: false },
+        { t: T + t1 + t2, s: 0.25, done: false },
+      ];
+      const tilt0 = 0.22 + Math.random() * 0.12;
+      const wobTurns = 5 + Math.random() * 3;
+      const rate = 0.92 + Math.random() * 0.2;
+      await tween(total * 1000, (t) => {
+        const time = t * total;
+        let y = 0;
+        if (time < T) y = v0 * time - 0.5 * G * time * time;
+        else if (time < T + t1) {
+          const u = time - T;
+          y = b1 * u - 0.5 * G * u * u;
+        } else if (time < T + t1 + t2) {
+          const u = time - T - t1;
+          y = b2 * u - 0.5 * G * u * u;
+        }
+        const flight = Math.min(1, time / T);
+        coin.rotation.x = from + dirSign * halves * Math.PI * flight;
+        // Vuggen: mønten står lidt på kanten efter landingen og falder til ro i en hurtigere og hurtigere cirkel.
+        let tilt = 0;
+        if (time >= T) {
+          const u = Math.min(1, (time - T) / (total - T));
+          tilt = tilt0 * Math.pow(1 - u, 2);
+          const ang = wobTurns * Math.PI * 2 * (1 - Math.pow(1 - u, 2.2));
+          wobAxis.set(Math.cos(ang), 0, Math.sin(ang));
+          wob.quaternion.setFromAxisAngle(wobAxis, tilt);
+        } else wob.quaternion.identity();
+        const p = easeOut(t);
+        yaw.rotation.y = yaw0 + yawAll * p;
+        // En mønt på skrå hviler på kanten, så centrum ligger højere.
+        const lift = Math.abs(Math.sin(tilt)) * R;
+        yaw.position.set(x0 + (driftX - x0) * p, TH / 2 + Math.max(0, y) + lift, z0 + (driftZ - z0) * p);
+        for (const hit of hits) {
+          if (!hit.done && time >= hit.t) {
+            hit.done = true;
+            if (time - hit.t < 0.12) diceHit(hit.s, rate * (1 + (1 - hit.s) * 0.25), 'coin');
+          }
+        }
+      });
+      wob.quaternion.identity();
+      side = next;
+      coin.rotation.x = side === 'Krone' ? 0 : Math.PI;
+      stage.kick();
+      busy = false;
+      return side;
+    },
+    dispose() {
+      stage.dispose();
+    },
+  };
+  container.classList.add('is-ready');
+  stage.kick();
   return api;
 }

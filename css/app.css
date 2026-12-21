@@ -38,6 +38,18 @@
   --ease-out: cubic-bezier(.22, 1, .36, 1);
   --ease-in: cubic-bezier(.4, 0, 1, 1);
   --ease-spring: cubic-bezier(.34, 1.56, .64, 1);
+  /* Bevægelse, runde 2: fælles varigheder, afstande og kurver. */
+  --ease-snap: cubic-bezier(.2, .9, .3, 1.2);
+  --ease-thumb: cubic-bezier(.3, 1.2, .5, 1);
+  --spring-soft: var(--ease-spring);
+  --spring-pop: var(--ease-spring);
+  --t-tap: 90ms;
+  --t-fast: 160ms;
+  --t-base: 260ms;
+  --t-slow: 420ms;
+  --d-s: 8px;
+  --d-m: 18px;
+  --d-l: 28px;
   --thick: 0 1px 0 rgba(244, 236, 216, .08) inset, 0 5px 0 var(--felt-900);
 }
 [data-mode="by"] { --mode: var(--by); --mode-deep: var(--by-deep); }
@@ -123,9 +135,10 @@ button:disabled { cursor: default; }
   min-height: var(--tap); padding: 0 22px;
   border: 0; border-radius: var(--r-pill);
   font-weight: 600; font-size: 17px; line-height: 1.15; text-align: center;
-  transition: transform .09s var(--ease-out), box-shadow .09s var(--ease-out), background-color .18s;
+  transition: transform .18s var(--ease-spring), box-shadow .18s var(--ease-out), background-color .18s;
   user-select: none; -webkit-user-select: none;
 }
+.btn:active, .btn.is-held { transition-duration: 70ms, 70ms, .18s; transition-timing-function: var(--ease-out); }
 .btn-block { width: 100%; }
 .btn-accent { background: var(--ivory); color: var(--ink); box-shadow: 0 5px 0 #b9ae93; min-height: 60px; }
 .btn-accent:active:not(:disabled), .btn-accent.is-held { transform: translateY(4px); box-shadow: 0 1px 0 #b9ae93; }
@@ -147,7 +160,7 @@ button:disabled { cursor: default; }
 .modesw::before {
   content: ""; position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px);
   border-radius: var(--r-pill); background: var(--mode);
-  transition: transform .32s var(--ease-out);
+  transition: transform .32s var(--ease-thumb);
 }
 .modesw[data-at="pre"]::before { transform: translateX(100%); }
 .modesw-btn {
@@ -182,8 +195,9 @@ button:disabled { cursor: default; }
   min-height: 148px; padding: 16px;
   background: var(--felt-700); border: 0; border-radius: var(--r-md);
   box-shadow: var(--thick);
-  transition: transform .09s var(--ease-out), box-shadow .09s var(--ease-out), background-color .18s;
+  transition: transform .18s var(--ease-spring), box-shadow .18s var(--ease-out), background-color .18s;
 }
+.gcard:active { transition-duration: 70ms, 70ms, .18s; transition-timing-function: var(--ease-out); }
 .gcard:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--felt-900); background: var(--felt-600); }
 @media (hover: hover) { .gcard:hover { background: var(--felt-600); } .gcard:hover .gcard-art { transform: rotate(-4deg) scale(1.06); } }
 .gcard-big { grid-column: 1 / -1; min-height: 116px; gap: 12px; align-items: center; }
@@ -210,8 +224,8 @@ button:disabled { cursor: default; }
 .empty { grid-column: 1 / -1; color: var(--ivory-dim); padding: 24px 0; }
 .foot { color: var(--ivory-faint); font-size: 15px; margin-top: 40px; max-width: 34ch; }
 
-.list-in .gcard { animation: rise .5s var(--ease-out) both; animation-delay: calc(var(--i) * 32ms); }
-@keyframes rise { from { opacity: 0; transform: translateY(18px); } }
+.list-in .gcard { animation: rise var(--t-base) var(--ease-out) both; animation-delay: calc(var(--i) * 28ms); }
+@keyframes rise { from { opacity: 0; transform: translateY(var(--d-m)); } }
 
 /* ---------- Bundnavigation ---------- */
 .nav {
@@ -244,9 +258,9 @@ button:disabled { cursor: default; }
   display: flex; flex-direction: column;
   background: var(--felt-800);
   transform: translateY(100%);
-  transition: transform .42s var(--ease-out);
+  transition: transform .28s var(--ease-in);
 }
-.sheet.is-open { transform: none; }
+.sheet.is-open { transform: none; transition: transform .42s var(--ease-out); }
 .sheet-bar {
   flex: none; display: flex; align-items: center; gap: 4px;
   width: 100%; max-width: 480px; margin: 0 auto; padding: 8px 12px 8px 8px; min-height: 64px;
@@ -268,13 +282,23 @@ button:disabled { cursor: default; }
 .pane { padding-top: 20px; }
 
 /* ---------- Segmenter, felter, spillere ---------- */
-.seg { display: flex; padding: 4px; gap: 4px; background: var(--felt-700); border-radius: var(--r-pill); }
-.seg-btn {
-  flex: 1; min-height: 44px; padding: 4px 10px; border: 0; border-radius: var(--r-pill);
-  background: none; color: var(--ivory-dim); font-weight: 500; font-size: 15px; line-height: 1.15;
-  transition: background-color .18s, color .18s;
+.seg { position: relative; display: flex; padding: 4px; gap: 4px; background: var(--felt-700); border-radius: var(--r-pill); }
+/* Den lyse brik er ét element, der glider hen under det valgte. --seg-n og --seg-i sættes af segmented(). */
+.seg::before {
+  content: ""; position: absolute; top: 4px; bottom: 4px; left: 4px;
+  width: calc((100% - 8px - (var(--seg-n, 2) - 1) * 4px) / var(--seg-n, 2));
+  border-radius: var(--r-pill); background: var(--ivory);
+  transform: translateX(calc(var(--seg-i, 0) * (100% + 4px)));
+  transition: transform .24s var(--ease-thumb);
 }
-.seg-btn.is-on { background: var(--ivory); color: var(--ink); font-weight: 600; }
+.seg.seg-none::before { opacity: 0; }
+.seg-btn {
+  position: relative; flex: 1; min-width: 0; min-height: 44px; padding: 4px 10px; border: 0; border-radius: var(--r-pill);
+  background: none; color: var(--ivory-dim); font-weight: 500; font-size: 15px; line-height: 1.15; overflow-wrap: anywhere;
+  transition: color .18s, transform .18s var(--ease-spring);
+}
+.seg-btn:active { transform: scale(.96); transition-duration: .18s, 70ms; }
+.seg-btn.is-on { color: var(--ink); font-weight: 600; }
 .field {
   flex: 1; min-width: 0; height: 56px; padding: 0 18px;
   border: 1px solid var(--felt-500); border-radius: var(--r-pill);
@@ -290,8 +314,10 @@ button:disabled { cursor: default; }
 .pchip {
   display: inline-flex; align-items: center; gap: 2px; padding-left: 16px; min-height: 48px;
   background: var(--felt-700); border-radius: var(--r-pill); font-weight: 500;
-  animation: popin .32s var(--ease-spring) both;
 }
+.pchip-new { animation: popin .32s var(--ease-spring) both; }
+.pchip-out { animation: chipout .14s var(--ease-in) forwards; pointer-events: none; }
+@keyframes chipout { to { opacity: 0; transform: scale(.7); } }
 .pchip-x { width: 44px; height: 48px; border: 0; background: none; color: var(--ivory-dim); font-size: 24px; line-height: 1; border-radius: 50%; }
 .plist-empty { color: var(--ivory-dim); }
 .gate { display: grid; gap: 16px; }
@@ -318,7 +344,10 @@ button:disabled { cursor: default; }
 .bigline { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-height: 40px; color: var(--ivory-dim); font-size: 15px; font-weight: 500; }
 .bigline strong { font: 700 32px/1 var(--font-display); font-variation-settings: "wdth" 84; color: var(--ivory); font-variant-numeric: tabular-nums; }
 .bigline .dead { color: var(--bad); }
-.win { font: 800 32px/1.05 var(--font-display); font-variation-settings: "wdth" 80; color: var(--mode); animation: popin .5s var(--ease-spring) both; }
+.win { font: 800 32px/1.05 var(--font-display); font-variation-settings: "wdth" 80; color: var(--mode); transform-origin: 0 60%; animation: win-in .5s var(--spring-pop) both; }
+.win::after { content: ""; display: block; width: 56px; height: 4px; margin-top: 8px; border-radius: 2px; background: var(--pre); transform-origin: left; animation: win-line .4s var(--ease-out) .2s both; }
+@keyframes win-in { from { opacity: 0; transform: scale(.6) rotate(-4deg); } }
+@keyframes win-line { from { transform: scaleX(0); } }
 .pop { animation: pop .36s var(--ease-spring); }
 @keyframes pop { from { transform: scale(.82); opacity: .4; } }
 .bullets { display: grid; gap: 8px; }
@@ -492,12 +521,14 @@ button:disabled { cursor: default; }
   padding: 24px; border-radius: var(--r-md);
   background: var(--ivory); color: var(--ink);
   box-shadow: 0 6px 0 #b9ae93;
-  animation: cardin .42s var(--ease-spring) both;
+  animation: prompt-in .42s var(--ease-spring) 60ms both;
   user-select: none; -webkit-user-select: none;
 }
 .prompt-out { animation: cardout .26s var(--ease-in) both; }
 @keyframes cardin { from { opacity: 0; transform: translateY(26px) rotate(3deg) scale(.94); } }
-@keyframes cardout { to { opacity: 0; transform: translateX(-70%) rotate(-12deg); } }
+@keyframes prompt-in { from { opacity: 0; transform: translateY(10px) scale(.94); } }
+/* --out-x og --out-r sættes efter swipe-retningen. */
+@keyframes cardout { to { opacity: 0; transform: translateX(var(--out-x, -70%)) rotate(var(--out-r, -12deg)); } }
 .prompt-lead { font-weight: 600; font-size: 16px; color: #46584f; }
 .prompt-text { font: 700 26px/1.2 var(--font-display); font-variation-settings: "wdth" 88; text-wrap: balance; }
 .prompt-water { background: #cfe9f7; box-shadow: 0 6px 0 #8fb6cb; }
@@ -514,12 +545,21 @@ button:disabled { cursor: default; }
 .ring-done .ring-bar { stroke: var(--bad); }
 .ring-label { position: absolute; inset: 0; display: grid; place-items: center; font: 800 52px/1 var(--font-display); font-variant-numeric: tabular-nums; }
 .ring-small .ring-label { font-size: 22px; }
-.ring-done { animation: flash .5s steps(2) 3; }
-@keyframes flash { 50% { opacity: .25; } }
-.cd-overlay { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: var(--felt-900); }
-.cd-overlay.cd-go { background: var(--mode); }
-.cd-num { font: 800 min(52vw, 260px)/1 var(--font-display); font-variation-settings: "wdth" 76; color: var(--ivory); }
-.cd-go .cd-num { color: var(--ink); font-size: min(30vw, 160px); }
+.ring-done { animation: ring-buzz .4s linear; }
+.ring-small.ring-done { animation: none; }
+@keyframes ring-buzz { 12.5%, 37.5%, 62.5%, 87.5% { transform: translateX(-6px); } 25%, 50%, 75% { transform: translateX(6px); } }
+.cd-overlay { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: var(--felt-900); overflow: hidden; transition: opacity .16s var(--ease-in); }
+.cd-overlay.cd-out { opacity: 0; }
+/* Sidste ord: farven breder sig ud fra midten. */
+.cd-overlay.cd-go::before { content: ""; position: absolute; left: 50%; top: 50%; width: 150vmax; height: 150vmax; margin: -75vmax 0 0 -75vmax; border-radius: 50%; background: var(--mode); animation: cd-wipe .32s var(--ease-out) both; }
+.cd-num { grid-area: 1 / 1; position: relative; font: 800 min(52vw, 260px)/1 var(--font-display); font-variation-settings: "wdth" 76; color: var(--ivory); animation: cd-beat .8s var(--ease-out) backwards; }
+.cd-go .cd-num { color: var(--ink); font-size: min(30vw, 160px); animation: cd-beat-go .9s var(--ease-out) backwards; }
+.cd-ring { grid-area: 1 / 1; position: relative; width: min(70vw, 340px); aspect-ratio: 1; border-radius: 50%; border: 6px solid var(--ivory); pointer-events: none; animation: cd-ring .8s var(--ease-out) both; }
+.cd-go .cd-ring { border-color: var(--ink); }
+@keyframes cd-beat { 0% { opacity: 0; transform: scale(1.6); } 17.5% { opacity: 1; transform: scale(1); } 81% { opacity: 1; } 100% { opacity: .9; } }
+@keyframes cd-beat-go { 0% { opacity: 0; transform: scale(1.6); } 16% { opacity: 1; transform: scale(1); } }
+@keyframes cd-ring { from { opacity: .25; transform: scale(.6); } to { opacity: 0; transform: scale(1.4); } }
+@keyframes cd-wipe { from { transform: scale(0); } }
 
 /* ---------- Flaske ---------- */
 .bottle-table {
@@ -644,8 +684,9 @@ button:disabled { cursor: default; }
 
 /* ---------- Toast og konfetti ---------- */
 .toasts { position: fixed; left: 0; right: 0; bottom: calc(var(--nav-h) + 16px); z-index: 95; display: grid; justify-items: center; gap: 8px; pointer-events: none; }
-.toast { padding: 12px 18px; border-radius: var(--r-pill); background: var(--ivory); color: var(--ink); font-weight: 600; font-size: 15px; animation: rise .32s var(--ease-out) both; transition: opacity .3s; }
-.toast-out { opacity: 0; }
+.toast { padding: 12px 18px; border-radius: var(--r-pill); background: var(--ivory); color: var(--ink); font-weight: 600; font-size: 15px; animation: toast-in .32s var(--ease-snap) backwards; transition: opacity .2s var(--ease-in), transform .2s var(--ease-in); }
+.toast-out { opacity: 0; transform: translateY(8px) scale(.96); }
+@keyframes toast-in { from { opacity: 0; transform: translateY(var(--d-m)); } }
 .confetti { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 99; pointer-events: none; }
 
 @media (max-width: 359px) {
@@ -707,16 +748,17 @@ button:disabled { cursor: default; }
 .tap-big:active { transform: translateY(6px); box-shadow: 0 4px 0 var(--ivory-edge, #B9B09A), 0 10px 20px rgba(0, 0, 0, .3); }
 .tap-big:disabled { opacity: .5; }
 .tap-label { font: 800 40px/1 var(--font-display); font-variation-settings: "wdth" 80; grid-area: 1 / 1; }
-.tap-big.is-running { background: var(--mode); animation: tapbeat 1.1s ease-in-out infinite; }
+/* Ingen puls eller snurren, mens tiden løber: en rytme kunne bruges til at tælle sekunder. Kun en rolig glød. */
+.tap-big.is-running { background: var(--mode); box-shadow: 0 10px 0 var(--mode-deep), 0 0 0 10px color-mix(in srgb, var(--mode) 28%, transparent), 0 24px 40px rgba(0, 0, 0, .35); }
 .tap-dots { grid-area: 1 / 1; width: 100%; height: 100%; border-radius: 50%; border: 6px solid transparent; }
-.tap-big.is-running .tap-dots { border-color: rgba(11, 31, 25, .18); border-top-color: var(--ink); animation: tapspin 1.4s linear infinite; }
-@keyframes tapbeat { 50% { transform: scale(1.04); } }
-@keyframes tapspin { to { transform: rotate(360deg); } }
+.tap-big.is-running .tap-dots { border-color: rgba(11, 31, 25, .18); }
 .ram-row {
   display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: baseline; padding: 14px 16px;
-  background: var(--felt-700); border-radius: var(--r-md); animation: cardin .4s var(--ease-spring) both; animation-delay: calc(var(--i) * 90ms + 500ms);
+  background: var(--felt-700); border-radius: var(--r-md); animation: cardin .4s var(--ease-spring) both; animation-delay: calc(var(--i) * 90ms + 300ms);
 }
-.ram-row.is-best { background: var(--mode); color: var(--ink); }
+/* --i tæller baglæns: den dårligste kommer først, og vinderen popper til sidst. */
+.ram-row.is-best { background: var(--mode); color: var(--ink); animation-name: ram-best; animation-duration: .5s; }
+@keyframes ram-best { from { opacity: 0; transform: scale(.8); } }
 .ram-n { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ram-t { font-variant-numeric: tabular-nums; }
 .ram-d { font: 700 19px/1 var(--font-display); font-variant-numeric: tabular-nums; min-width: 64px; text-align: right; }
@@ -766,9 +808,9 @@ button:disabled { cursor: default; }
 .search-in::-webkit-search-cancel-button { filter: invert(1) opacity(.7); }
 .search:focus-within .search-ico { color: var(--mode); transform: translateY(-50%) scale(1.12) rotate(-12deg); }
 .search-in:focus { border-color: var(--mode); box-shadow: 0 0 0 4px color-mix(in srgb, var(--mode) 22%, transparent); outline: none; }
-.search-head .chip-plain { margin-left: 10px; max-width: 170px; overflow: hidden; white-space: nowrap; transition: max-width .35s var(--ease-out), opacity .2s, padding .35s var(--ease-out), margin .35s var(--ease-out), border-width .35s; }
+.search-head .chip-plain { margin-left: 10px; max-width: 170px; overflow: hidden; white-space: nowrap; transition: max-width .35s var(--ease-out), opacity .2s, padding .35s var(--ease-out), margin .35s var(--ease-out); }
 .search-head:focus-within .chip-plain { max-width: 0; opacity: 0; padding-left: 0; padding-right: 0; margin-left: 0; border-width: 0; }
-.list-search .gcard { animation-duration: .32s; animation-delay: calc(var(--i) * 22ms); }
+.list-search .gcard { animation-delay: calc(var(--i) * 22ms); }
 .folder { position: relative; }
 .folder-ico { position: absolute; top: 14px; right: 14px; width: 30px; height: 30px; color: var(--mode); }
 .folder-ico svg { width: 100%; height: 100%; display: block; }
@@ -790,3 +832,106 @@ button:disabled { cursor: default; }
 .tool-actions + .tool-sub, .seg + .tool-sub { margin-top: 30px; }
 .tool-sub + .seg, .tool-sub + .bullets { margin-top: 12px; }
 .sheet-body > .tool-sub + .seg { width: calc(100% - 2 * var(--edge)); max-width: calc(480px - 2 * var(--edge)); margin-left: auto; margin-right: auto; }
+
+/* ==========================================================================
+   Bevægelse, runde 2
+   Kun transform og opacity. Indgange må fjedre, udgange er korte og rolige.
+   Regler, der skulle ændres (ark, segmenter, toast, nedtælling, vinder),
+   er rettet på deres egen plads længere oppe. Her står kun det nye.
+   ========================================================================== */
+
+/* Rigtige fjedre, hvor browseren kan linear(). Ellers bruges kurven fra :root. */
+@supports (animation-timing-function: linear(0, 1)) {
+  :root {
+    --spring-soft: linear(0, 0.007, 0.029 2.2%, 0.118 4.7%, 0.625 14.4%, 0.826 19%, 0.902, 0.962, 1.008 26.1%, 1.041 28.7%, 1.064 32.1%, 1.07 36%, 1.061 40.5%, 1.015 53.4%, 0.999 61.6%, 0.995 71.2%, 1);
+    --spring-pop: linear(0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1);
+  }
+}
+
+/* Fælles nøglebilleder. Kun "from", så sluttilstanden altid er elementets egen. */
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes rise-s { from { opacity: 0; transform: translateY(var(--d-s)); } }
+@keyframes slide-fwd { from { opacity: 0; transform: translateX(var(--d-l)); } }
+@keyframes slide-back { from { opacity: 0; transform: translateX(calc(var(--d-l) * -1)); } }
+
+/* ---------- Mappe ind og ud ---------- */
+/* Kortene glider ind fra den side, man går mod. #app og main flyttes aldrig (bundmenu og By/Pre sidder fast i dem). */
+#app { overflow-x: clip; }
+.list-in[data-dir="fwd"] .gcard { animation-name: slide-fwd; }
+.list-in[data-dir="back"] .gcard { animation-name: slide-back; }
+#controls[data-dir="fwd"] > :not(.modebar) { animation: slide-fwd var(--t-fast) var(--ease-out) backwards; }
+#controls[data-dir="back"] > :not(.modebar) { animation: slide-back var(--t-fast) var(--ease-out) backwards; }
+/* By/Pre: brikken glider, og listen nøjes med et lille løft uden trappe. */
+.list-in[data-dir="mode"] .gcard { animation: rise-s var(--t-fast) var(--ease-out) both; }
+/* Søgning: resultaterne toner bare ind, mens man skriver. */
+.list-quiet .gcard { animation: fade-in .12s linear both; }
+.empty { animation: rise-s var(--t-fast) var(--ease-out) backwards; }
+
+/* Mappens ikon springer frem, når flisen er landet, og vipper ved tryk. */
+.folder-ico { transition: transform .18s var(--ease-spring); }
+.list-in:not([data-dir="mode"]) .folder-ico { animation: ico-in .32s var(--ease-spring) backwards; animation-delay: calc(var(--i) * 28ms + 120ms); }
+.folder:active .folder-ico { transform: rotate(8deg); }
+@keyframes ico-in { from { transform: scale(0) rotate(-20deg); } }
+
+/* ---------- Kort bliver til ark ---------- */
+/* Fladen vokser fra kortets plads (styres fra app.js). Arket selv skaleres aldrig, det toner ind til sidst. */
+.sheet-ghost { position: fixed; inset: 0; z-index: 49; background: var(--felt-800); border-radius: var(--r-md); transform-origin: 0 0; pointer-events: none; will-change: transform; }
+.sheet.sheet-from-card { transform: none; opacity: 0; transition: none; }
+.sheet.sheet-from-card.is-open { opacity: 1; transition: opacity .16s var(--ease-out) .14s; }
+
+/* ---------- Spil og Regler ---------- */
+/* Reglerne glider ind. Spillet toner kun: der må ikke ligge en transform over 3D-lærredet. */
+.pane-in { animation: pane-in var(--t-fast) var(--ease-out) backwards; }
+.pane-fade { animation: fade-in var(--t-fast) linear backwards; }
+@keyframes pane-in { from { opacity: 0; transform: translateX(16px); } }
+
+/* ---------- Bundmenu ---------- */
+.nav-btn.is-on .nav-ico { animation: nav-hop .32s var(--ease-spring) backwards; }
+@keyframes nav-hop { from { transform: translateY(-3px) scale(1.12); } }
+/* Stregen strækker sig undervejs. To ens nøglebilleder, så animationen starter forfra ved hvert skift. */
+.nav[data-at="0"] .nav-pill::after { animation: pill-a .32s var(--ease-out); }
+.nav[data-at="2"] .nav-pill::after { animation: pill-b .32s var(--ease-out); }
+@keyframes pill-a { 50% { transform: scaleX(1.6); } }
+@keyframes pill-b { 50% { transform: scaleX(1.6); } }
+
+/* ---------- Tryk ---------- */
+/* Hurtigt ned, fjedrende op. */
+.num, .match-p, .pchip-x, .pbtn { transition: transform .18s var(--ease-spring), background-color .18s; }
+.num:active, .match-p:active:not(:disabled), .pchip-x:active, .pbtn:active { transform: scale(.96); transition-duration: 70ms, .18s; }
+.step-b { transition: transform .18s var(--ease-spring); }
+.step-b:active { transition-duration: 70ms; }
+.teampt .step-b:active { transform: scale(.96); }
+summary, label { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+
+/* ---------- Point ---------- */
+/* Et lille "+1" flyver op fra tallet (scoreFly i ui.js). */
+.score-fly { position: fixed; z-index: 96; font: 800 22px/1 var(--font-display); color: var(--mode); pointer-events: none; animation: score-fly .5s var(--ease-out) forwards; }
+.score-fly.is-minus { color: var(--bad); }
+@keyframes score-fly { from { opacity: 1; transform: translate(-50%, -60%); } to { opacity: 0; transform: translate(-50%, calc(-60% - 22px)); } }
+
+/* ---------- Spillekort ---------- */
+/* Kortet løfter sig, mens det vender. Samme varighed som selve vendingen. */
+.pc.pc-lift { animation: pc-lift .52s var(--ease-out); }
+@keyframes pc-lift { 50% { transform: translateY(-6px) scale(1.06); } }
+
+/* ---------- Imposter ---------- */
+/* Ordet kommer ens frem for alle. At skjule det igen sker med det samme. */
+.imp-word.word-in { animation: word-in .22s var(--ease-out) backwards; }
+@keyframes word-in { from { opacity: 0; transform: translateY(14px); filter: blur(6px); } }
+
+/* ---------- Ram tiden ---------- */
+/* Start: én bølge ud fra knappen. Stop: knappen giver sig og retter sig. Kun CSS, så trykket ikke forsinkes. */
+.tap-big { position: relative; }
+.tap-big.is-running::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 4px solid var(--mode); pointer-events: none; animation: tap-wave .4s var(--ease-out) both; }
+.tap-big:disabled { animation: tap-squash .3s var(--ease-spring); }
+@keyframes tap-wave { from { opacity: .5; transform: scale(1); } to { opacity: 0; transform: scale(1.5); } }
+@keyframes tap-squash { from { transform: scale(.92); } }
+
+/* ---------- 3D-mønt ---------- */
+.coin-stage { height: 260px; position: relative; }
+.coin-stage.is-3d .coin { opacity: 0; transition: opacity .3s; }
+.coin-3d { position: absolute; inset: 0; }
+.coin-stage:not(.is-3d) .coin-3d { visibility: hidden; }
+@supports not (overflow: clip) {
+  .list-in[data-dir="fwd"] .gcard, #controls[data-dir="fwd"] > :not(.modebar) { animation-name: rise-s; }
+}

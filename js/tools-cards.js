@@ -1,6 +1,6 @@
 // Kortspil: Ring of Fire, Stimen (højere/lavere), Bussen, Fuck the dealer.
-import { h, clear, shuffle, players, playersGate, segmented, confetti, buzz, beep, pick, plural, sfx } from './ui.js?v=mxxly1v9';
-import { RING_RULES, RING_NEUTRAL } from './data.js?v=mxxly1v9';
+import { h, clear, shuffle, players, playersGate, segmented, confetti, buzz, beep, pick, plural, sfx } from './ui.js?v=mxxn0rtq';
+import { RING_RULES, RING_NEUTRAL } from './data.js?v=mxxn0rtq';
 
 const SUITS = [
   { sym: '♠\uFE0E', name: 'spar', red: false },
@@ -33,7 +33,10 @@ export function cardEl(card, up = true, cls = '') {
     { class: `pc ${cls}` + (up ? ' is-up' : ''), role: 'img', 'aria-label': up && card ? cardName(card) : 'Kort med bagsiden opad' },
     h('div', { class: 'pc-in' }, front, h('div', { class: 'pc-face pc-back' })),
   );
+  // Kortet løfter sig lidt fra bordet, mens det vender. Klassen fjernes igen, så det kan ske næste gang.
+  el.addEventListener('animationend', (e) => e.target === el && el.classList.remove('pc-lift'));
   el.flip = (toUp = true) => {
+    if (el.classList.contains('is-up') !== toUp) el.classList.add('pc-lift');
     el.classList.toggle('is-up', toUp);
     el.setAttribute('aria-label', toUp && card ? cardName(card) : 'Kort med bagsiden opad');
   };

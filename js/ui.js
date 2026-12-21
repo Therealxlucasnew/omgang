@@ -106,6 +106,8 @@ export const players = {
   },
 };
 
+// Fjernelser, der venter på, at brikken er krympet. Tømmes, før et spil starter.
+const pendingDrops = new Set();
 export function playerEditor() {
   const list = h('ul', { class: 'plist' });
   const input = h('input', {
@@ -140,24 +142,45 @@ export function playerEditor() {
     input,
     h('button', { class: 'btn btn-accent', type: 'submit' }, 'Tilføj'),
   );
+  // Listen tegnes om ved hver ændring. Kun et navn, der ikke var der før, popper ind.
+  let known = null;
   const draw = () => {
     clear(list);
     const ps = players.list();
     if (!ps.length) list.append(h('li', { class: 'plist-empty' }, 'Ingen spillere endnu. Skriv det første navn.'));
-    ps.forEach((p) =>
-      list.append(
-        h(
-          'li',
-          { class: 'pchip' },
-          h('span', {}, p),
-          h(
-            'button',
-            { class: 'pchip-x', type: 'button', 'aria-label': `Fjern ${p}`, onclick: () => players.remove(p) },
-            '×',
-          ),
-        ),
-      ),
-    );
+    ps.forEach((p) => {
+      const li = h('li', { class: 'pchip' + (known && !known.has(p) ? ' pchip-new' : '') }, h('span', {}, p));
+      let going = false;
+      const x = h(
+        'button',
+        {
+          class: 'pchip-x',
+          type: 'button',
+          'aria-label': `Fjern ${p}`,
+          onclick: () => {
+            // Brikken krymper kort, og først derefter fjernes spilleren.
+            if (going) return;
+            going = true;
+            let gone = false;
+            const drop = () => {
+              if (gone) return;
+              gone = true;
+              pendingDrops.delete(drop);
+              players.remove(p);
+            };
+            pendingDrops.add(drop);
+            li.classList.remove('pchip-new');
+            li.classList.add('pchip-out');
+            li.addEventListener('animationend', (e) => e.target === li && drop());
+            setTimeout(drop, reducedMotion() ? 0 : 180);
+          },
+        },
+        '×',
+      );
+      li.append(x);
+      list.append(li);
+    });
+    known = new Set(ps);
   };
   const unsub = players.subscribe(draw);
   draw();
@@ -171,6 +194,7 @@ export function playersGate(root, min, start) {
   let cleanup = null;
   let editor = null;
   const begin = () => {
+    [...pendingDrops].forEach((d) => d());
     if (editor) editor.cleanup();
     editor = null;
     clear(root);
@@ -279,14 +303,14 @@ export function sfx(name) {
 // Terninger: filen er én terning. Den spilles én gang pr. terning, lidt forskudt og med hver sin
 // tonehøjde, så to slag aldrig lyder ens, og fem terninger lyder som flere end to.
 // Ét nedslag fra 3D-terningerne. styrke er 0 til 1 efter hvor hårdt terningen rammer.
-export function diceHit(strength = 1, rate = 1) {
+export function diceHit(strength = 1, rate = 1, name = 'dice') {
   if (!settings.sound || strength < 0.06) return;
   try {
     audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
     if (audioCtx.state !== 'running') audioCtx.resume();
-    const buf = sfxReady.dice;
+    const buf = sfxReady[name];
     if (!buf) {
-      sfxLoad('dice');
+      sfxLoad(name);
       return;
     }
     const src = audioCtx.createBufferSource();
@@ -296,7 +320,7 @@ export function diceHit(strength = 1, rate = 1) {
     src.playbackRate.value = rate;
     soft.type = 'lowpass';
     // Hårde slag er lysere, bløde er mere dæmpede.
-    soft.frequency.value = 1800 + 3600 * strength;
+    soft.frequency.value = name === 'coin' ? 9000 : 1800 + 3600 * strength;
     g.gain.value = 0.85 * Math.pow(strength, 1.4);
     src.connect(soft).connect(g).connect(audioCtx.destination);
     src.start();
@@ -365,7 +389,7 @@ document.addEventListener('pointerdown', () => {
   if (!settings.sound) return;
   try {
     audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-    ['dice', 'card', 'point', 'win', 'buzzer', 'pen'].forEach(sfxLoad);
+    ['dice', 'card', 'point', 'win', 'buzzer', 'pen', 'coin'].forEach(sfxLoad);
   } catch {
     /* lyd er kun pynt */
   }
@@ -382,6 +406,8 @@ export function buzz(pattern = 30) {
 export function toast(msg) {
   const host = document.getElementById('toasts');
   if (!host) return;
+  // Højst to beskeder ad gangen: den ældste viger med det samme.
+  while (host.children.length >= 2) host.firstElementChild.remove();
   const t = h('div', { class: 'toast', role: 'status' }, msg);
   host.append(t);
   setTimeout(() => t.classList.add('toast-out'), 2200);
@@ -409,6 +435,19 @@ export function pop(el) {
   el.classList.remove('pop');
   void el.offsetWidth;
   el.classList.add('pop');
+}
+
+// Et point er givet eller taget: tallet popper, og et lille "+1" flyver op fra det.
+// Kaldes kun fra et enkelt tryk, aldrig i en løkke over rækker (pop() tvinger en layoutberegning).
+export function scoreFly(el, d) {
+  if (!d) return;
+  pop(el);
+  if (reducedMotion()) return;
+  const r = el.getBoundingClientRect();
+  const fly = h('span', { class: 'score-fly' + (d < 0 ? ' is-minus' : ''), 'aria-hidden': 'true', style: { left: `${r.left + r.width / 2}px`, top: `${r.top}px` } }, d > 0 ? `+${d}` : `−${Math.abs(d)}`);
+  document.body.append(fly);
+  fly.addEventListener('animationend', () => fly.remove());
+  setTimeout(() => fly.remove(), 700);
 }
 
 export function confetti() {
@@ -459,23 +498,27 @@ export function confetti() {
 // Stor 3-2-1 over hele skærmen. Løses når "NU" vises.
 export function countdown321(finalWord = 'NU') {
   return new Promise((resolve) => {
-    const num = h('div', { class: 'cd-num' });
-    const ov = h('div', { class: 'cd-overlay', role: 'status', 'aria-live': 'assertive' }, num);
+    const ov = h('div', { class: 'cd-overlay', role: 'status', 'aria-live': 'assertive' });
     document.body.append(ov);
     const seq = ['3', '2', '1', finalWord];
     let i = 0;
+    // Takten (800, 800, 800, 900 ms) er den samme som altid: andre spil regner med den.
     const next = () => {
       if (i >= seq.length) {
         ov.remove();
         return;
       }
       const last = i === seq.length - 1;
-      num.textContent = seq[i];
       ov.classList.toggle('cd-go', last);
-      pop(num);
+      // Nyt tal og ny ring for hvert slag, så animationen starter forfra uden en tvungen layoutberegning.
+      ov.replaceChildren(h('span', { class: 'cd-ring', 'aria-hidden': 'true' }), h('div', { class: 'cd-num' }, seq[i]));
       beep(last ? 880 : 520, last ? 260 : 110);
       buzz(last ? [60, 40, 120] : 30);
-      if (last) resolve();
+      if (last) {
+        resolve();
+        // Toner ud til sidst. Laget fjernes på samme tidspunkt som før og spærrer for tryk indtil da.
+        setTimeout(() => ov.classList.add('cd-out'), 900 - 160);
+      }
       i++;
       setTimeout(next, last ? 900 : 800);
     };
@@ -524,6 +567,8 @@ export function timerRing(seconds, { onDone } = {}) {
         if (whole !== lastWhole) {
           lastWhole = whole;
           label.textContent = String(whole);
+          // De sidste fem sekunder tæller tallet synligt ned. Den lille ring skifter kun farve.
+          if (whole <= 5 && whole > 0 && !el.classList.contains('ring-small')) pop(label);
           if (whole <= 3 && whole > 0) {
             el.classList.add('ring-low');
             beep(520, 70);
@@ -533,6 +578,7 @@ export function timerRing(seconds, { onDone } = {}) {
           api.running = false;
           el.classList.add('ring-done');
           label.textContent = '0';
+          if (!el.classList.contains('ring-small')) pop(label);
           sfx('buzzer');
           buzz([120, 60, 220]);
           if (onDone) onDone();
@@ -610,29 +656,40 @@ export function holdButton(label, onDown, onUp, cls = 'btn btn-ghost btn-block')
 // Segmenteret valg (radio-knapper der ligner chips).
 export function segmented(options, value, onChange, label) {
   const wrap = h('div', { class: 'seg', role: 'group', 'aria-label': label || 'Valg' });
+  wrap.style.setProperty('--seg-n', String(options.length));
+  // Knapperne bygges én gang, så fokus bliver stående, og den lyse brik kan glide mellem dem.
+  const btns = options.map(([val, text]) =>
+    h(
+      'button',
+      {
+        class: 'seg-btn',
+        type: 'button',
+        onclick: () => {
+          if (val === value) return;
+          value = val;
+          draw();
+          onChange(val);
+        },
+      },
+      text,
+    ),
+  );
   const draw = () => {
-    clear(wrap);
-    options.forEach(([val, text]) =>
-      wrap.append(
-        h(
-          'button',
-          {
-            class: 'seg-btn' + (val === value ? ' is-on' : ''),
-            type: 'button',
-            'aria-pressed': val === value ? 'true' : 'false',
-            onclick: () => {
-              if (val === value) return;
-              value = val;
-              draw();
-              onChange(val);
-            },
-          },
-          text,
-        ),
-      ),
-    );
+    const at = options.findIndex(([val]) => val === value);
+    btns.forEach((b, k) => {
+      b.classList.toggle('is-on', k === at);
+      b.setAttribute('aria-pressed', k === at ? 'true' : 'false');
+    });
+    wrap.classList.toggle('seg-none', at < 0);
+    wrap.style.setProperty('--seg-i', String(Math.max(0, at)));
   };
+  wrap.append(btns);
   draw();
+  // Sæt valget udefra uden at kalde onChange.
+  wrap.set = (val) => {
+    value = val;
+    draw();
+  };
   return wrap;
 }
 

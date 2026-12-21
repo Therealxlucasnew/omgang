@@ -1,6 +1,6 @@
 // Ram tiden (lydleg med bip) og Imposter.
-import { h, clear, shuffle, rnd, pick, playersGate, holdButton, segmented, timerRing, countdown321, confetti, pop, buzz, beep, wakeAudio, store, plural } from './ui.js?v=mxxly1v9';
-import { IMPOSTER_PACKS } from './data.js?v=mxxly1v9';
+import { h, clear, shuffle, rnd, pick, playersGate, holdButton, segmented, timerRing, countdown321, confetti, scoreFly, pop, buzz, beep, wakeAudio, store, plural } from './ui.js?v=mxxn0rtq';
+import { IMPOSTER_PACKS } from './data.js?v=mxxn0rtq';
 
 const btn = (label, onclick, cls = 'btn btn-accent btn-block') => h('button', { class: cls, type: 'button', onclick }, label);
 const secs = (ms) => (ms / 1000).toLocaleString('da-DK', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -11,8 +11,10 @@ function fixPoints(names, arr, onChange) {
   names.forEach((nm, i) => {
     const v = h('strong', { class: 'score-v' }, String(arr[i]));
     const step = (d) => () => {
+      const before = arr[i];
       arr[i] = Math.max(0, arr[i] + d);
       v.textContent = String(arr[i]);
+      scoreFly(v, arr[i] - before);
       buzz(10);
       onChange();
     };
@@ -146,7 +148,8 @@ export function ramTiden(root) {
         rows.append(
           h(
             'div',
-            { class: 'ram-row' + (k === 0 ? ' is-best' : ''), style: { '--i': String(k) } },
+            // Den dårligste afsløres først, og vinderen popper til sidst.
+            { class: 'ram-row' + (k === 0 ? ' is-best' : ''), style: { '--i': String(ranked.length - 1 - k) } },
             h('span', { class: 'ram-n' }, `${k + 1}. ${names[r.i]}`),
             h('span', { class: 'ram-t' }, `${secs(r.ms)} sek.`),
             h('span', { class: 'ram-d' }, `${r.diff >= 0 ? '+' : '−'}${secs(Math.abs(r.diff))}`),
@@ -301,12 +304,15 @@ export function imposter(root) {
         open = true;
         seenAt = performance.now();
         card.classList.remove('is-hidden');
+        // Samme korte indgang for alle, så den ikke afslører, hvem der er imposter.
+        word.classList.add('word-in');
         lead.textContent = isImp ? (hint ? 'Du er imposter. Dit hint' : 'Du er imposter') : 'Dit ord';
         word.textContent = isImp ? (hint ? round.hint : 'Bluf') : round.word;
       }, () => {
         if (!open) return;
         open = false;
         card.classList.add('is-hidden');
+        word.classList.remove('word-in');
         lead.textContent = 'Skjult';
         word.textContent = 'Hold knappen nede';
         if (performance.now() - seenAt > 350) seen = true;
