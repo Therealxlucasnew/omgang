@@ -756,3 +756,25 @@ button:disabled { cursor: default; }
 .folder-fraek { border-top-color: #E8506B; }
 .folder-regler { border-top-color: var(--felt-500); }
 .bracket-topic { margin-bottom: 14px; }
+
+/* ---------- Søgning og mappeikoner ---------- */
+.search-head { gap: 0; }
+.search { position: relative; flex: 1 1 auto; min-width: 0; display: block; }
+.search-ico { position: absolute; left: 16px; top: 50%; width: 22px; height: 22px; transform: translateY(-50%); color: var(--ivory-dim); pointer-events: none; transition: color .2s, transform .35s var(--ease-out); }
+.search-ico svg { width: 100%; height: 100%; display: block; }
+.search-in { width: 100%; min-height: 52px; padding-left: 48px; border-radius: var(--r-pill); transition: border-color .2s, background-color .2s, box-shadow .25s; }
+.search-in::-webkit-search-cancel-button { filter: invert(1) opacity(.7); }
+.search:focus-within .search-ico { color: var(--mode); transform: translateY(-50%) scale(1.12) rotate(-12deg); }
+.search-in:focus { border-color: var(--mode); box-shadow: 0 0 0 4px color-mix(in srgb, var(--mode) 22%, transparent); outline: none; }
+.search-head .chip-plain { margin-left: 10px; max-width: 170px; overflow: hidden; white-space: nowrap; transition: max-width .35s var(--ease-out), opacity .2s, padding .35s var(--ease-out), margin .35s var(--ease-out), border-width .35s; }
+.search-head:focus-within .chip-plain { max-width: 0; opacity: 0; padding-left: 0; padding-right: 0; margin-left: 0; border-width: 0; }
+.list-search .gcard { animation-duration: .32s; animation-delay: calc(var(--i) * 22ms); }
+.folder { position: relative; }
+.folder-ico { position: absolute; top: 14px; right: 14px; width: 30px; height: 30px; color: var(--mode); }
+.folder-ico svg { width: 100%; height: 100%; display: block; }
+.folder .gcard-name { padding-right: 34px; }
+.folder-fraek .folder-ico { color: #E8506B; }
+.folder-regler .folder-ico { color: var(--ivory-dim); }
+.folder-nye { border-top-color: var(--ivory); }
+.folder-nye .folder-ico { color: var(--ivory); }
+@media (prefers-reduced-motion: reduce) { .search-ico, .search-head .chip-plain { transition: none; } }

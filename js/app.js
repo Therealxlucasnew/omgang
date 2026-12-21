@@ -1,11 +1,11 @@
 // Forside, navigation og arket, som spil og værktøjer åbner i.
-import { h, add, clear, store, players, playerEditor, countUp, segmented, settings, buzz, shuffle, toast } from './ui.js?v=mxxiiqco';
-import { GAMES, KIT, KINDS, MODE_TEXT } from './data.js?v=mxxiiqco';
-import { createDice } from './three-stage.js?v=mxxiiqco';
-import * as diceTools from './tools-dice.js?v=mxxiiqco';
-import * as cardTools from './tools-cards.js?v=mxxiiqco';
-import * as partyTools from './tools-party.js?v=mxxiiqco';
-import * as extraTools from './tools-extra.js?v=mxxiiqco';
+import { h, add, clear, store, players, playerEditor, countUp, segmented, settings, buzz, shuffle, toast } from './ui.js?v=mxxinpm7';
+import { GAMES, KIT, KINDS, MODE_TEXT } from './data.js?v=mxxinpm7';
+import { createDice } from './three-stage.js?v=mxxinpm7';
+import * as diceTools from './tools-dice.js?v=mxxinpm7';
+import * as cardTools from './tools-cards.js?v=mxxinpm7';
+import * as partyTools from './tools-party.js?v=mxxinpm7';
+import * as extraTools from './tools-extra.js?v=mxxinpm7';
 
 const TOOLS = {
   meyer: diceTools.meyer,
@@ -120,8 +120,20 @@ function kitCard(k, i) {
 }
 
 // Forsiden er mapper. En mappe åbner en liste med spil.
+const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const FOLDER_ICON = {
+  alle: svg('<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>'),
+  nye: svg('<path d="M12 3l2.2 5.6L20 9.3l-4.4 3.9 1.3 5.8L12 16l-4.9 3 1.3-5.8L4 9.3l5.8-.7z"/>'),
+  terninger: svg('<rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r=".9" fill="currentColor"/><circle cx="15" cy="15" r=".9" fill="currentColor"/><circle cx="12" cy="12" r=".9" fill="currentColor"/>'),
+  kort: svg('<rect x="8" y="3.5" width="11" height="15" rx="2.2" transform="rotate(8 13.5 11)"/><rect x="4.5" y="5.5" width="11" height="15" rx="2.2" transform="rotate(-8 10 13)"/>'),
+  snak: svg('<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5z"/>'),
+  fraek: svg('<path d="M12 3c.5 3.5 5.5 5.5 5.5 11a5.5 5.5 0 0 1-11 0c0-2 1-3.5 2-4.5.2 1.5.8 2.3 1.5 2.5C9.5 9 10.5 5.5 12 3z"/><path d="M12 19.5c-1.2 0-2.2-.9-2.2-2.1 0-1.100.9-1.700 2.200-3.400 1.300 1.700 2.200 2.300 2.200 3.400 0 1.200-1 2.100-2.200 2.100z"/>'),
+  andet: svg('<path d="M13 3L5 13.500h5.500L10 21l8-10.500h-5.500z"/>'),
+  regler: svg('<path d="M6 4h10.500A1.500 1.500 0 0 1 18 5.500V20H7.500A1.500 1.500 0 0 1 6 18.500z"/><path d="M9.500 9h5M9.500 12.500h5"/>'),
+};
 const FOLDERS = [
   { id: 'alle', name: 'Alle spil', text: 'Alt, I kan spille på telefonen.', test: (g) => !g.rulesOnly },
+  { id: 'nye', name: 'Nyeste', text: 'De seneste spil, der er kommet til.', list: () => GAMES.filter((g) => g.mode.includes(mode) && !g.rulesOnly).slice(-3).reverse() },
   { id: 'terninger', name: 'Terninger', text: 'Slå, snyd og saml point.', test: (g) => g.kind === 'terninger' && !g.rulesOnly },
   { id: 'kort', name: 'Kort', text: 'Appen har selv kortspillet.', test: (g) => g.kind === 'kort' && !g.rulesOnly },
   { id: 'snak', name: 'Snak', text: 'Spørgsmål, afsløringer og bluff.', test: (g) => g.kind === 'snak' && !g.rulesOnly },
@@ -129,18 +141,22 @@ const FOLDERS = [
   { id: 'andet', name: 'Hurtige', text: 'Tal, timing, hold og tegninger.', test: (g) => (g.kind === 'ingenting' || g.kind === 'ting') && !g.rulesOnly },
   { id: 'regler', name: 'Kun regler', text: 'Spil, I selv styrer. Appen viser bare reglerne.', test: (g) => g.rulesOnly },
 ];
-const inFolder = (f) => GAMES.filter((g) => g.mode.includes(mode) && f.test(g));
+const inFolder = (f) => (f.list ? f.list() : GAMES.filter((g) => g.mode.includes(mode) && f.test(g)));
+let query = '';
+const norm = (t) => t.toLowerCase().replace(/[.,]/g, '');
 
 function folderCard(f, n, i) {
   return h(
     'button',
     { class: 'gcard folder folder-' + f.id, type: 'button', style: { '--i': String(i) }, onclick: () => {
       folder = f.id;
+      query = '';
       renderControls();
       renderList();
       window.scrollTo({ top: $('controls').getBoundingClientRect().top + window.scrollY - 76, behavior: 'smooth' });
     } },
     h('span', { class: 'gcard-main' }, h('span', { class: 'gcard-name' }, f.name), h('span', { class: 'gcard-pitch' }, f.text), h('span', { class: 'gcard-meta' }, `${n} spil`)),
+    h('span', { class: 'folder-ico', html: FOLDER_ICON[f.id] }),
   );
 }
 
@@ -155,6 +171,15 @@ function renderList() {
     return;
   }
   const f = FOLDERS.find((x) => x.id === folder);
+  if (!f && query) {
+    const q = norm(query);
+    const hits = GAMES.filter((g) => norm(g.name).includes(q)).concat(GAMES.filter((g) => !norm(g.name).includes(q) && norm(g.pitch).includes(q)));
+    list.classList.add('list-search');
+    if (!hits.length) list.append(h('p', { class: 'empty' }, `Ingen spil matcher "${query}". Prøv et andet ord.`));
+    hits.forEach((g, i) => list.append(gameCard(g, i)));
+    return;
+  }
+  list.classList.remove('list-search');
   if (!f) {
     let i = 0;
     FOLDERS.forEach((x) => {
@@ -202,7 +227,17 @@ function renderControls() {
   } }, 'Vælg et for os');
   c.append(h('div', { class: 'modebar' }, sw));
   if (!f) {
-    c.append(h('p', { class: 'sec-text' }, MODE_TEXT[mode]), h('div', { class: 'folder-head' }, h('h2', { class: 'sec-title' }, 'Mapper'), surprise));
+    c.append(h('p', { class: 'sec-text' }, MODE_TEXT[mode]), (() => {
+      const input = h('input', { class: 'field search-in', type: 'search', placeholder: 'Søg spil', value: query, 'aria-label': 'Søg efter et spil', autocomplete: 'off', enterkeyhint: 'search' });
+      input.addEventListener('input', () => {
+        query = input.value.trim();
+        renderList();
+      });
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') input.blur();
+      });
+      return h('div', { class: 'folder-head search-head' }, h('label', { class: 'search' }, h('span', { class: 'search-ico', html: svg('<circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/>') }), input), surprise);
+    })());
     return;
   }
   c.append(
@@ -471,6 +506,7 @@ function init() {
   add(nav, [
     mk('spil', 'Spil', { 'data-view': 'spil', onclick: () => {
       folder = null;
+      query = '';
       if (location.hash && location.hash !== '#by' && location.hash !== '#pre') location.hash = mode;
       else setView('spil');
       window.scrollTo({ top: 0, behavior: 'smooth' });
