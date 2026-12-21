@@ -1,11 +1,11 @@
 // Forside, navigation og arket, som spil og værktøjer åbner i.
-import { h, add, clear, store, players, playerEditor, countUp, segmented, settings, buzz, shuffle, toast } from './ui.js?v=mxxi8t3f';
-import { GAMES, KIT, KINDS, MODE_TEXT } from './data.js?v=mxxi8t3f';
-import { createDice } from './three-stage.js?v=mxxi8t3f';
-import * as diceTools from './tools-dice.js?v=mxxi8t3f';
-import * as cardTools from './tools-cards.js?v=mxxi8t3f';
-import * as partyTools from './tools-party.js?v=mxxi8t3f';
-import * as extraTools from './tools-extra.js?v=mxxi8t3f';
+import { h, add, clear, store, players, playerEditor, countUp, segmented, settings, buzz, shuffle, toast } from './ui.js?v=mxxiiqco';
+import { GAMES, KIT, KINDS, MODE_TEXT } from './data.js?v=mxxiiqco';
+import { createDice } from './three-stage.js?v=mxxiiqco';
+import * as diceTools from './tools-dice.js?v=mxxiiqco';
+import * as cardTools from './tools-cards.js?v=mxxiiqco';
+import * as partyTools from './tools-party.js?v=mxxiiqco';
+import * as extraTools from './tools-extra.js?v=mxxiiqco';
 
 const TOOLS = {
   meyer: diceTools.meyer,
@@ -61,7 +61,7 @@ const NAV_ICON = {
 
 const $ = (id) => document.getElementById(id);
 let mode = store.get('mode', 'by');
-let kind = 'alle';
+let folder = null; // null viser mapperne
 let view = 'spil'; // 'spil' eller 'kit'
 
 // ---------- Forside: bordet med to terninger ----------
@@ -119,6 +119,31 @@ function kitCard(k, i) {
   );
 }
 
+// Forsiden er mapper. En mappe åbner en liste med spil.
+const FOLDERS = [
+  { id: 'alle', name: 'Alle spil', text: 'Alt, I kan spille på telefonen.', test: (g) => !g.rulesOnly },
+  { id: 'terninger', name: 'Terninger', text: 'Slå, snyd og saml point.', test: (g) => g.kind === 'terninger' && !g.rulesOnly },
+  { id: 'kort', name: 'Kort', text: 'Appen har selv kortspillet.', test: (g) => g.kind === 'kort' && !g.rulesOnly },
+  { id: 'snak', name: 'Snak', text: 'Spørgsmål, afsløringer og bluff.', test: (g) => g.kind === 'snak' && !g.rulesOnly },
+  { id: 'fraek', name: 'Frække', text: 'Snakkespil med de frække kort slået til.', test: (g) => g.spicy },
+  { id: 'andet', name: 'Hurtige', text: 'Tal, timing, hold og tegninger.', test: (g) => (g.kind === 'ingenting' || g.kind === 'ting') && !g.rulesOnly },
+  { id: 'regler', name: 'Kun regler', text: 'Spil, I selv styrer. Appen viser bare reglerne.', test: (g) => g.rulesOnly },
+];
+const inFolder = (f) => GAMES.filter((g) => g.mode.includes(mode) && f.test(g));
+
+function folderCard(f, n, i) {
+  return h(
+    'button',
+    { class: 'gcard folder folder-' + f.id, type: 'button', style: { '--i': String(i) }, onclick: () => {
+      folder = f.id;
+      renderControls();
+      renderList();
+      window.scrollTo({ top: $('controls').getBoundingClientRect().top + window.scrollY - 76, behavior: 'smooth' });
+    } },
+    h('span', { class: 'gcard-main' }, h('span', { class: 'gcard-name' }, f.name), h('span', { class: 'gcard-pitch' }, f.text), h('span', { class: 'gcard-meta' }, `${n} spil`)),
+  );
+}
+
 function renderList() {
   const list = $('list');
   clear(list);
@@ -129,9 +154,18 @@ function renderList() {
     KIT.forEach((k, i) => list.append(kitCard(k, i)));
     return;
   }
-  const games = GAMES.filter((g) => g.mode.includes(mode) && (kind === 'alle' || g.kind === kind));
+  const f = FOLDERS.find((x) => x.id === folder);
+  if (!f) {
+    let i = 0;
+    FOLDERS.forEach((x) => {
+      const n = inFolder(x).length;
+      if (n) list.append(folderCard(x, n, i++));
+    });
+    return;
+  }
+  const games = inFolder(f);
   if (!games.length) {
-    list.append(h('p', { class: 'empty' }, 'Ingen spil af den slags her. Prøv et andet filter.'));
+    list.append(h('p', { class: 'empty' }, 'Ingen spil i den mappe her. Prøv en anden.'));
     return;
   }
   games.forEach((g, i) => list.append(gameCard(g, i)));
@@ -152,31 +186,37 @@ function renderControls() {
         if (m === mode) return;
         mode = m;
         store.set('mode', mode);
-        const kinds = new Set(GAMES.filter((g) => g.mode.includes(mode)).map((g) => g.kind));
-        if (kind !== 'alle' && !kinds.has(kind)) kind = 'alle';
+        const cur = FOLDERS.find((x) => x.id === folder);
+        if (cur && !inFolder(cur).length) folder = null;
         renderControls();
         renderList();
       } }, label),
     ),
   );
   sw.dataset.at = mode;
-  const kinds = new Set(GAMES.filter((g) => g.mode.includes(mode)).map((g) => g.kind));
-  const chips = h('div', { class: 'chips chips-scroll', role: 'group', 'aria-label': 'Filtrer spil' });
-  KINDS.filter(([k]) => k === 'alle' || kinds.has(k)).forEach(([k, label]) =>
-    chips.append(
-      h('button', { class: 'chip' + (k === kind ? ' is-on' : ''), type: 'button', 'aria-pressed': k === kind ? 'true' : 'false', onclick: () => {
-        kind = k;
-        renderControls();
-        renderList();
-      } }, label),
-    ),
-  );
+  const f = FOLDERS.find((x) => x.id === folder);
   const surprise = h('button', { class: 'chip chip-plain', type: 'button', onclick: () => {
-    const pool = GAMES.filter((g) => g.mode.includes(mode));
+    const pool = inFolder(f || FOLDERS[0]);
+    if (f && f.id === 'fraek') store.set('spice', 'fræk');
     openGame(shuffle(pool)[0]);
   } }, 'Vælg et for os');
-  chips.append(surprise);
-  c.append(h('div', { class: 'modebar' }, sw), h('p', { class: 'sec-text' }, MODE_TEXT[mode]), chips);
+  c.append(h('div', { class: 'modebar' }, sw));
+  if (!f) {
+    c.append(h('p', { class: 'sec-text' }, MODE_TEXT[mode]), h('div', { class: 'folder-head' }, h('h2', { class: 'sec-title' }, 'Mapper'), surprise));
+    return;
+  }
+  c.append(
+    h('div', { class: 'folder-head' },
+      h('button', { class: 'chip folder-back', type: 'button', onclick: () => {
+        folder = null;
+        renderControls();
+        renderList();
+      } }, 'Alle mapper'),
+      surprise,
+    ),
+    h('h2', { class: 'sec-title' }, f.name),
+    h('p', { class: 'sec-text' }, f.text),
+  );
 }
 
 // ---------- Arket ----------
@@ -296,6 +336,8 @@ function rulesView(g) {
 }
 
 function openGame(g) {
+  // Fra mappen Frække åbner snakkespillene med de frække kort.
+  if (folder === 'fraek' && g.spicy) store.set('spice', 'fræk');
   openSheet(g.name, (body) => {
     const intro = h('div', { class: 'ginfo' }, h('p', { class: 'ginfo-pitch' }, g.pitch), h('p', { class: 'ginfo-meta' }, `${/\d$/.test(g.players) ? g.players + ' spillere' : g.players}. ${g.gear}.`));
     const pane = h('div', { class: 'pane' });
@@ -428,6 +470,7 @@ function init() {
   const mk = (key, label, attrs) => h('button', { class: 'nav-btn', type: 'button', ...attrs }, h('span', { class: 'nav-ico', html: NAV_ICON[key] }), h('span', {}, label));
   add(nav, [
     mk('spil', 'Spil', { 'data-view': 'spil', onclick: () => {
+      folder = null;
       if (location.hash && location.hash !== '#by' && location.hash !== '#pre') location.hash = mode;
       else setView('spil');
       window.scrollTo({ top: 0, behavior: 'smooth' });

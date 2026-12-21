@@ -1,8 +1,8 @@
 // Kortbunker, flaske, tilfældig spiller, fingervælger, mønt, timer, pointtavle, hold, turnering,
 // tegnelærred, 21-regler, Buzz, Kaptajn Bølle og Paranoia.
-import { h, clear, shuffle, rnd, pick, players, playersGate, holdButton, segmented, countdown321, timerRing, confetti, countUp, pop, buzz, beep, store, plural, reducedMotion } from './ui.js?v=mxxi8t3f';
-import { DECKS, DRAW_WORDS, BOLLE_STEPS } from './data.js?v=mxxi8t3f';
-import { createBottle } from './three-stage.js?v=mxxi8t3f';
+import { h, clear, shuffle, rnd, pick, players, playersGate, holdButton, segmented, countdown321, timerRing, confetti, countUp, pop, buzz, beep, store, plural, reducedMotion } from './ui.js?v=mxxiiqco';
+import { DECKS, DRAW_WORDS, BOLLE_STEPS } from './data.js?v=mxxiiqco';
+import { createBottle } from './three-stage.js?v=mxxiiqco';
 
 const btn = (label, onclick, cls = 'btn btn-accent btn-block') => h('button', { class: cls, type: 'button', onclick }, label);
 const WATER = { lead: 'Vandpause', text: 'Alle tager en tår vand.' };
@@ -461,7 +461,9 @@ export function teams(root) {
 export function bracket(root) {
   return playersGate(root, 3, (names) => {
     const el = h('div', { class: 'tool' });
-    root.append(el);
+    const topic = h('input', { class: 'field', type: 'text', maxlength: '40', placeholder: 'Hvad dyster I i? Fx beer pong', value: store.get('bracket-topic', ''), 'aria-label': 'Hvad dyster I i?' });
+    topic.addEventListener('input', () => store.set('bracket-topic', topic.value.trim()));
+    root.append(h('div', { class: 'tool bracket-topic' }, topic), el);
     let rounds = [];
     const build = () => {
       const ps = shuffle(names);
@@ -494,7 +496,7 @@ export function bracket(root) {
     const draw = () => {
       clear(el);
       const champ = rounds[rounds.length - 1][0].w;
-      if (champ) el.append(h('p', { class: 'win' }, `${champ} er mester`));
+      if (champ) el.append(h('p', { class: 'win' }, topic.value.trim() ? `${champ} er mester i ${topic.value.trim()}` : `${champ} er mester`));
       else el.append(h('p', { class: 'hint' }, 'Tryk på vinderen af hver kamp.'));
       rounds.forEach((ms, r) => {
         const sec = h('section', { class: 'bracket-round' }, h('h3', { class: 'tool-sub' }, title(r)));

@@ -103,7 +103,7 @@ export const GAMES = [
     ],
   },
   {
-    id: 'aldrig', mode: ['by', 'pre'], kind: 'snak', name: 'Jeg har aldrig',
+    id: 'aldrig', spicy: true, mode: ['by', 'pre'], kind: 'snak', name: 'Jeg har aldrig',
     pitch: 'Et udsagn på skærmen. Har du gjort det, afslører du dig selv.',
     players: '3 til 12', gear: 'Kort på telefonen', level: 1, tool: 'deck', deck: 'aldrig', art: 'card',
     steps: [
@@ -115,7 +115,7 @@ export const GAMES = [
     variants: ['Fingre: alle starter med 5 fingre oppe og bøjer én ned i stedet for at drikke. Første uden fingre har tabt.'],
   },
   {
-    id: 'tilbojelig', mode: ['by', 'pre'], kind: 'snak', name: 'Hvem er mest tilbøjelig til',
+    id: 'tilbojelig', spicy: true, mode: ['by', 'pre'], kind: 'snak', name: 'Hvem er mest tilbøjelig til',
     pitch: 'Et spørgsmål, en nedtælling, og alle peger på den skyldige.',
     players: '3 til 12', gear: 'Kort på telefonen', level: 1, tool: 'deck', deck: 'tilbojelig', countdown: true, art: 'card',
     steps: [
@@ -152,7 +152,7 @@ export const GAMES = [
     variants: ['Fællesmål: nå til 50 uden fejl, så skåler hele bordet.'],
   },
   {
-    id: 'tommel', mode: ['by'], kind: 'ingenting', name: 'Tommelfingeren',
+    id: 'tommel', rulesOnly: true, mode: ['by'], kind: 'ingenting', name: 'Tommelfingeren',
     pitch: 'Læg tommelfingeren på bordet i stilhed. Den sidste, der opdager det, taber.',
     players: '3 til 12', gear: 'Ingenting', level: 1, tool: 'picker', toolLabel: 'Vælg en mester',
     steps: [
@@ -164,7 +164,7 @@ export const GAMES = [
     variants: ['Næsen: en finger på næsen i stedet. Virker også ved et ståbord.'],
   },
   {
-    id: 'fingerleg', mode: ['by'], kind: 'ingenting', name: 'Fingerlegen',
+    id: 'fingerleg', rulesOnly: true, mode: ['by'], kind: 'ingenting', name: 'Fingerlegen',
     pitch: 'Alle har en finger på glasset. Gæt hvor mange der bliver siddende.',
     players: '3 til 8', gear: 'Et glas', level: 1,
     steps: [
@@ -176,7 +176,7 @@ export const GAMES = [
     ],
   },
   {
-    id: 'ssp', mode: ['by'], kind: 'ingenting', name: 'Sten, saks, papir-turnering',
+    id: 'ssp', rulesOnly: true, mode: ['by'], kind: 'ingenting', name: 'Sten, saks, papir-turnering',
     pitch: 'Hele bordet i knockout. Taberne bliver vinderens heppekor.',
     players: '4 til 16', gear: 'Ingenting', level: 1, tool: 'bracket',
     steps: [
@@ -187,7 +187,7 @@ export const GAMES = [
     ],
   },
   {
-    id: 'medusa', mode: ['by'], kind: 'ingenting', name: 'Medusa',
+    id: 'medusa', rulesOnly: true, mode: ['by'], kind: 'ingenting', name: 'Medusa',
     pitch: 'Alle kigger ned. På tre kigger alle op på én person. Øjenkontakt, og I er ramt.',
     players: '4 til 12', gear: 'Ingenting', level: 1, tool: 'countdown', toolLabel: 'Start nedtælling',
     steps: [
@@ -221,7 +221,7 @@ export const GAMES = [
     ],
   },
   {
-    id: 'tosandheder', mode: ['by'], kind: 'snak', name: 'To sandheder og en løgn',
+    id: 'tosandheder', rulesOnly: true, mode: ['by'], kind: 'snak', name: 'To sandheder og en løgn',
     pitch: 'Fortæl tre ting om dig selv. Bordet skal spotte løgnen.',
     players: '3 til 8', gear: 'Ingenting. Bedst i en rolig krog', level: 1, tool: 'picker', toolLabel: 'Vælg hvem der starter',
     steps: [
@@ -278,7 +278,7 @@ export const GAMES = [
     variants: ['Mild udgave: to forkerte koster altid kun én tår.'],
   },
   {
-    id: 'pyramiden', mode: ['pre'], kind: 'kort', name: 'Pyramiden',
+    id: 'pyramiden', rulesOnly: true, mode: ['pre'], kind: 'kort', name: 'Pyramiden',
     pitch: 'Påstå at du har kortet, og håb at ingen tør sige bluff.',
     players: '3 til 8', gear: 'Et spil kort', level: 3,
     steps: [
@@ -302,7 +302,7 @@ export const GAMES = [
     ],
   },
   {
-    id: 'beerpong', mode: ['pre'], kind: 'ting', name: 'Beer pong',
+    id: 'beerpong', rulesOnly: true, mode: ['pre'], kind: 'ting', name: 'Beer pong',
     pitch: 'To hold, ti kopper i trekant. Ram modstanderens før de rammer dine.',
     players: '2 mod 2', gear: 'Langt bord, 20 kopper, 2 bordtennisbolde', level: 2, tool: 'bracket', toolLabel: 'Lav en turnering',
     steps: [
@@ -316,7 +316,7 @@ export const GAMES = [
     variants: ['6 kopper giver hurtige kampe.', 'Omrokering: hvert hold må bede om det to gange pr. kamp.'],
   },
   {
-    id: 'flipcup', mode: ['pre'], kind: 'ting', name: 'Flip cup',
+    id: 'flipcup', rulesOnly: true, mode: ['pre'], kind: 'ting', name: 'Flip cup',
     pitch: 'Stafet: drik, vend koppen med et svirp, og send turen videre.',
     players: '6 til 16 i to hold', gear: 'En plastikkop pr. spiller', level: 1, tool: 'teams',
     steps: [
@@ -328,7 +328,7 @@ export const GAMES = [
     ],
   },
   {
-    id: 'ragecage', mode: ['pre'], kind: 'ting', name: 'Rage cage',
+    id: 'ragecage', rulesOnly: true, mode: ['pre'], kind: 'ting', name: 'Rage cage',
     pitch: 'Få bolden til at hoppe ned i din kop, før naboen indhenter dig.',
     players: '5 til 12', gear: '15 til 25 kopper, 2 bordtennisbolde', level: 2, tool: 'picker', toolLabel: 'Vælg hvem der starter',
     steps: [
@@ -382,7 +382,7 @@ export const GAMES = [
     variants: ['Højst 3 forsøg, så går turen videre.'],
   },
   {
-    id: 'paranoia', mode: ['pre'], kind: 'snak', name: 'Paranoia',
+    id: 'paranoia', spicy: true, mode: ['pre'], kind: 'snak', name: 'Paranoia',
     pitch: 'Du får hvisket et spørgsmål og svarer højt med et navn. Mønten afgør, om spørgsmålet afsløres.',
     players: '4 til 10', gear: 'Mønt på telefonen', level: 2, tool: 'paranoia', art: 'card',
     steps: [
@@ -407,7 +407,7 @@ export const GAMES = [
     variants: ['Forkert hånd: tegn med den hånd, du ikke skriver med.'],
   },
   {
-    id: 'sandhed', mode: ['pre'], kind: 'snak', name: 'Sandhed eller konsekvens',
+    id: 'sandhed', spicy: true, mode: ['pre'], kind: 'snak', name: 'Sandhed eller konsekvens',
     pitch: 'Flasken peger, du vælger. Svar ærligt, eller tag udfordringen.',
     players: '3 til 10', gear: 'Flaske på telefonen', level: 1, tool: 'sandhed', art: 'bottle',
     steps: [
@@ -446,6 +446,18 @@ export const GAMES = [
     ],
     table: { title: 'Hvem drikker', rows: [['Gruppen fanger imposteren', 'Imposteren tager en tår'], ['Imposteren slipper væk', 'Alle andre tager en tår'], ['Imposteren gætter ordet', 'Alle andre tager to tåre']] },
     variants: ['Svær: slå hintet fra, så imposteren intet får.', 'Flere impostere: fra 5 spillere kan I vælge to, og fra 7 foreslår spillet to. De kender ikke hinanden.', 'Husregel: siger du det hemmelige ord højt ved en fejl, tager du en tår, og runden starter forfra.'],
+  },
+  {
+    id: 'turnering', mode: ['by', 'pre'], kind: 'ingenting', name: 'Turnering',
+    pitch: 'I skriver selv, hvad I dyster i. Appen trækker kampene og holder styr på, hvem der går videre.',
+    players: '3 til 16', gear: 'Det, jeres dyst kræver', level: 1, tool: 'bracket', art: 'people',
+    steps: [
+      'Skriv, hvad I dyster i: beer pong, sten saks papir, armlægning, eller hvad I finder på.',
+      'Appen trækker lod om, hvem der møder hvem. Er I et ulige antal, sidder nogen over i første runde.',
+      'Spil kampen, og tryk på vinderen. Vinderen går videre til næste runde.',
+      'Fortsæt, til der er fundet en mester.',
+    ],
+    variants: ['Taberen af hver kamp tager en tår.', 'Mesteren deler fem tåre ud.', 'Bedst af tre i finalen.'],
   },
   {
     id: 'ramtiden', mode: ['by', 'pre'], kind: 'ingenting', name: 'Ram tiden',

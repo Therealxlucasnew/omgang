@@ -743,3 +743,16 @@ button:disabled { cursor: default; }
 .imp-lead { font-size: 17px; }
 .teampt { grid-template-columns: 1fr 1fr; }
 .teampt .score-v { text-align: right; }
+
+/* ---------- Mapper ---------- */
+.folder-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 4px 0 16px; }
+.folder-head .sec-title { margin: 0; }
+.folder-head + .sec-title { margin-top: 4px; }
+.folder-back::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 10px; border-left: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translateY(-1px); }
+.folder { min-height: 132px; border-top: 6px solid var(--mode); align-items: flex-start; }
+.folder .gcard-name { font-size: 22px; }
+.folder .gcard-meta { color: var(--ivory); font-weight: 600; }
+.folder-alle { grid-column: 1 / -1; min-height: 104px; }
+.folder-fraek { border-top-color: #E8506B; }
+.folder-regler { border-top-color: var(--felt-500); }
+.bracket-topic { margin-bottom: 14px; }
