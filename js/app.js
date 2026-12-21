@@ -1,11 +1,11 @@
 // Forside, navigation og arket, som spil og værktøjer åbner i.
-import { h, add, clear, store, players, playerEditor, countUp, segmented, settings, buzz, shuffle, toast, sfx } from './ui.js?v=mxxjqglf';
-import { GAMES, KIT, KINDS, MODE_TEXT } from './data.js?v=mxxjqglf';
-import { createDice } from './three-stage.js?v=mxxjqglf';
-import * as diceTools from './tools-dice.js?v=mxxjqglf';
-import * as cardTools from './tools-cards.js?v=mxxjqglf';
-import * as partyTools from './tools-party.js?v=mxxjqglf';
-import * as extraTools from './tools-extra.js?v=mxxjqglf';
+import { h, add, clear, store, players, playerEditor, countUp, segmented, settings, buzz, shuffle, toast, sfx } from './ui.js?v=mxxl0xlf';
+import { GAMES, KIT, KINDS, MODE_TEXT } from './data.js?v=mxxl0xlf';
+import { createDice } from './three-stage.js?v=mxxl0xlf';
+import * as diceTools from './tools-dice.js?v=mxxl0xlf';
+import * as cardTools from './tools-cards.js?v=mxxl0xlf';
+import * as partyTools from './tools-party.js?v=mxxl0xlf';
+import * as extraTools from './tools-extra.js?v=mxxl0xlf';
 
 const TOOLS = {
   meyer: diceTools.meyer,
@@ -247,7 +247,7 @@ function renderControls() {
         folder = null;
         renderControls();
         renderList();
-      } }, 'Alle mapper'),
+      } }, 'Tilbage'),
       surprise,
     ),
     h('h2', { class: 'sec-title' }, f.name),

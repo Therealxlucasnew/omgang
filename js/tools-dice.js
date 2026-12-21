@@ -1,6 +1,6 @@
 // Terningspil: Meyer, Yatzy, 10.000, Snyd, Skib-kaptajn-mandskab, Højere/lavere, Tremands, 7-11-dobbelt, frie terninger.
-import { h, add, clear, playersGate, holdButton, segmented, die2d, countUp, confetti, pop, buzz, beep, rollDie, plural, sfx } from './ui.js?v=mxxjqglf';
-import { createDice } from './three-stage.js?v=mxxjqglf';
+import { h, add, clear, playersGate, holdButton, segmented, die2d, countUp, confetti, pop, buzz, beep, rollDie, plural, sfx } from './ui.js?v=mxxl0xlf';
+import { createDice } from './three-stage.js?v=mxxl0xlf';
 
 // Opretter terningscenen og rydder op, også hvis værktøjet lukkes mens 3D hentes.
 function withDice(stageEl, opts, ready) {
