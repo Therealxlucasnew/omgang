@@ -1,11 +1,11 @@
 // Forside, navigation og arket, som spil og værktøjer åbner i.
-import { h, add, clear, store, players, playerEditor, countUp, segmented, settings, buzz, shuffle, toast } from './ui.js?v=mxxinpm7';
-import { GAMES, KIT, KINDS, MODE_TEXT } from './data.js?v=mxxinpm7';
-import { createDice } from './three-stage.js?v=mxxinpm7';
-import * as diceTools from './tools-dice.js?v=mxxinpm7';
-import * as cardTools from './tools-cards.js?v=mxxinpm7';
-import * as partyTools from './tools-party.js?v=mxxinpm7';
-import * as extraTools from './tools-extra.js?v=mxxinpm7';
+import { h, add, clear, store, players, playerEditor, countUp, segmented, settings, buzz, shuffle, toast } from './ui.js?v=mxxipsxq';
+import { GAMES, KIT, KINDS, MODE_TEXT } from './data.js?v=mxxipsxq';
+import { createDice } from './three-stage.js?v=mxxipsxq';
+import * as diceTools from './tools-dice.js?v=mxxipsxq';
+import * as cardTools from './tools-cards.js?v=mxxipsxq';
+import * as partyTools from './tools-party.js?v=mxxipsxq';
+import * as extraTools from './tools-extra.js?v=mxxipsxq';
 
 const TOOLS = {
   meyer: diceTools.meyer,
@@ -133,7 +133,7 @@ const FOLDER_ICON = {
 };
 const FOLDERS = [
   { id: 'alle', name: 'Alle spil', text: 'Alt, I kan spille på telefonen.', test: (g) => !g.rulesOnly },
-  { id: 'nye', name: 'Nyeste', text: 'De seneste spil, der er kommet til.', list: () => GAMES.filter((g) => g.mode.includes(mode) && !g.rulesOnly).slice(-3).reverse() },
+  { id: 'nye', name: 'Nyeste', text: 'De seneste spil, der er kommet til.', list: () => GAMES.filter((g) => g.mode.includes(mode) && !g.rulesOnly && g.id !== 'turnering').slice(-3).reverse() },
   { id: 'terninger', name: 'Terninger', text: 'Slå, snyd og saml point.', test: (g) => g.kind === 'terninger' && !g.rulesOnly },
   { id: 'kort', name: 'Kort', text: 'Appen har selv kortspillet.', test: (g) => g.kind === 'kort' && !g.rulesOnly },
   { id: 'snak', name: 'Snak', text: 'Spørgsmål, afsløringer og bluff.', test: (g) => g.kind === 'snak' && !g.rulesOnly },
