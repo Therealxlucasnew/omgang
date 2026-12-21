@@ -1,6 +1,6 @@
 // 3D-scener: terninger (med raflebæger) og flaske. Three.js hentes kun, når det skal bruges.
 // Kan telefonen ikke lave 3D, bruges flade terninger og en tegnet flaske i stedet.
-import { h, rollDie, reducedMotion, die2d, clear, diceHit } from './ui.js?v=mxxlqpfh';
+import { h, rollDie, reducedMotion, die2d, clear, diceHit } from './ui.js?v=mxxltmtm';
 
 let threePromise = null;
 function loadThree() {
@@ -378,8 +378,12 @@ function webglDice(THREE, RoundedBoxGeometry, container, { count = 2, cup = fals
     const jobs = [];
     const G = 34;
     // Alle terninger kastes samme vej, så de ikke flyver gennem hinanden.
-    const throwX = (Math.random() - 0.5) * 2.6;
-    const throwZ = 4.4 + Math.random() * 1.2;
+    // Hvert kast er sit eget: retning, kraft og højde trækkes på ny.
+    const throwAng = Math.random() * Math.PI * 2;
+    const throwLen = 3.6 + Math.random() * 2.6;
+    const throwX = Math.cos(throwAng) * throwLen;
+    const throwZ = Math.sin(throwAng) * throwLen;
+    const power = 0.75 + Math.random() * 0.6;
     const still = dur(1000) < 200;
     dice.forEach((d, i) => {
       if (d.state !== 'free') return;
@@ -390,8 +394,8 @@ function webglDice(THREE, RoundedBoxGeometry, container, { count = 2, cup = fals
         d.mesh.position.set(d.home[0], 0.5, d.home[1]);
         return;
       }
-      const h0 = 2.2 + Math.random() * 1.0;
-      const rest = 0.4 + Math.random() * 0.12;
+      const h0 = (1.5 + Math.random() * 1.9) * power;
+      const rest = 0.3 + Math.random() * 0.28;
       const T0 = Math.sqrt((2 * h0) / G);
       let v = Math.sqrt(2 * G * h0);
       const hops = [];
@@ -417,11 +421,14 @@ function webglDice(THREE, RoundedBoxGeometry, container, { count = 2, cup = fals
       move.push({ a: tLast, b: total, s0: Math.pow(0.62, hops.length + 1), s1: 0 });
       const moveAll = area(move, total);
       const spinAll = area(spin, tLast);
-      const turns = (1.4 + Math.random() * 1.3) * Math.PI * 2 * (Math.random() < 0.5 ? -1 : 1);
-      const yawAll = (Math.random() - 0.5) * 2.4;
-      const axis = new THREE.Vector3(1, (Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.9).normalize();
-      const fromX = d.home[0] + throwX + (Math.random() - 0.5) * 0.5;
-      const fromZ = d.home[1] + throwZ + (Math.random() - 0.5) * 0.5;
+      const turns = (0.7 + Math.random() * 2.6) * power * Math.PI * 2 * (Math.random() < 0.5 ? -1 : 1);
+      const yawAll = (Math.random() - 0.5) * 5;
+      // Terningen lander ikke helt på sin plads hver gang.
+      const toX = d.home[0] + (Math.random() - 0.5) * 0.3;
+      const toZ = d.home[1] + (Math.random() - 0.5) * 0.3;
+      const axis = new THREE.Vector3(Math.random() - 0.5, (Math.random() - 0.5) * 0.6, Math.random() - 0.5).normalize();
+      const fromX = toX + throwX + (Math.random() - 0.5) * 0.9;
+      const fromZ = toZ + throwZ + (Math.random() - 0.5) * 0.9;
       const rate = 0.82 + Math.random() * 0.4;
       jobs.push(
         tween(
@@ -444,7 +451,7 @@ function webglDice(THREE, RoundedBoxGeometry, container, { count = 2, cup = fals
             // En terning på højkant har centrum højere oppe. Så rammer hjørnet bordet, ikke midten.
             const e = mTmp.makeRotationFromQuaternion(d.mesh.quaternion).elements;
             const support = 0.5 * (Math.abs(e[1]) + Math.abs(e[5]) + Math.abs(e[9]));
-            d.mesh.position.set(fromX + (d.home[0] - fromX) * p, Math.max(0, hgt) + support, fromZ + (d.home[1] - fromZ) * p);
+            d.mesh.position.set(fromX + (toX - fromX) * p, Math.max(0, hgt) + support, fromZ + (toZ - fromZ) * p);
             for (let k = 0; k < impacts.length; k++) {
               const im = impacts[k];
               if (!im.done && time >= im.t) {
@@ -454,7 +461,7 @@ function webglDice(THREE, RoundedBoxGeometry, container, { count = 2, cup = fals
               }
             }
           },
-          i * 45,
+          Math.random() * 60 + i * (20 + Math.random() * 50),
         ),
       );
     });
