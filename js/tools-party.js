@@ -1,8 +1,8 @@
 // Kortbunker, flaske, tilfældig spiller, fingervælger, mønt, timer, pointtavle, hold, turnering,
 // tegnelærred, 21-regler, Buzz, Kaptajn Bølle og Paranoia.
-import { h, clear, shuffle, rnd, pick, players, playersGate, holdButton, segmented, countdown321, timerRing, confetti, countUp, pop, buzz, beep, store, plural, reducedMotion, sfx } from './ui.js?v=mxxjh02r';
-import { DECKS, DRAW_WORDS, BOLLE_STEPS } from './data.js?v=mxxjh02r';
-import { createBottle } from './three-stage.js?v=mxxjh02r';
+import { h, clear, shuffle, rnd, pick, players, playersGate, holdButton, segmented, countdown321, timerRing, confetti, countUp, pop, buzz, beep, store, plural, reducedMotion, sfx } from './ui.js?v=mxxjqglf';
+import { DECKS, DRAW_WORDS, BOLLE_STEPS } from './data.js?v=mxxjqglf';
+import { createBottle } from './three-stage.js?v=mxxjqglf';
 
 const btn = (label, onclick, cls = 'btn btn-accent btn-block') => h('button', { class: cls, type: 'button', onclick }, label);
 const WATER = { lead: 'Vandpause', text: 'Alle tager en tår vand.' };

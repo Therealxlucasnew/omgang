@@ -1,6 +1,6 @@
 // Ram tiden (lydleg med bip) og Imposter.
-import { h, clear, shuffle, rnd, pick, playersGate, holdButton, segmented, timerRing, countdown321, confetti, pop, buzz, beep, wakeAudio, store, plural } from './ui.js?v=mxxjh02r';
-import { IMPOSTER_PACKS } from './data.js?v=mxxjh02r';
+import { h, clear, shuffle, rnd, pick, playersGate, holdButton, segmented, timerRing, countdown321, confetti, pop, buzz, beep, wakeAudio, store, plural } from './ui.js?v=mxxjqglf';
+import { IMPOSTER_PACKS } from './data.js?v=mxxjqglf';
 
 const btn = (label, onclick, cls = 'btn btn-accent btn-block') => h('button', { class: cls, type: 'button', onclick }, label);
 const secs = (ms) => (ms / 1000).toLocaleString('da-DK', { minimumFractionDigits: 2, maximumFractionDigits: 2 });

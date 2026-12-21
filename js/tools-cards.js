@@ -1,6 +1,6 @@
 // Kortspil: Ring of Fire, Stimen (højere/lavere), Bussen, Fuck the dealer.
-import { h, clear, shuffle, players, playersGate, segmented, confetti, buzz, beep, pick, plural, sfx } from './ui.js?v=mxxjh02r';
-import { RING_RULES, RING_NEUTRAL } from './data.js?v=mxxjh02r';
+import { h, clear, shuffle, players, playersGate, segmented, confetti, buzz, beep, pick, plural, sfx } from './ui.js?v=mxxjqglf';
+import { RING_RULES, RING_NEUTRAL } from './data.js?v=mxxjqglf';
 
 const SUITS = [
   { sym: '♠\uFE0E', name: 'spar', red: false },
