@@ -238,6 +238,7 @@ export function beep(freq = 660, ms = 120, type = 'sine', force = false) {
 // Rigtige lydeffekter. Filerne hentes første gang, de bruges, og spilles gennem samme lydkanal som bippene.
 const sfxUrl = (name) => new URL(`../snd/${name}.mp3`, import.meta.url).href;
 const sfxBuf = {};
+const sfxReady = {};
 const sfxLast = {};
 const sfxGain = { dice: 0.9, card: 0.8, win: 0.7, buzzer: 0.6, point: 0.6, pen: 0.7 };
 function sfxLoad(name) {
@@ -245,6 +246,7 @@ function sfxLoad(name) {
     sfxBuf[name] = fetch(sfxUrl(name))
       .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error('mangler'))))
       .then((ab) => new Promise((ok, fail) => audioCtx.decodeAudioData(ab, ok, fail)))
+      .then((buf) => (sfxReady[name] = buf))
       .catch(() => {
         sfxBuf[name] = null;
         return null;
@@ -276,8 +278,45 @@ export function sfx(name) {
 }
 // Terninger: filen er én terning. Den spilles én gang pr. terning, lidt forskudt og med hver sin
 // tonehøjde, så to slag aldrig lyder ens, og fem terninger lyder som flere end to.
+// Ét nedslag fra 3D-terningerne. styrke er 0 til 1 efter hvor hårdt terningen rammer.
+export function diceHit(strength = 1, rate = 1) {
+  if (!settings.sound || strength < 0.06) return;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state !== 'running') audioCtx.resume();
+    const buf = sfxReady.dice;
+    if (!buf) {
+      sfxLoad('dice');
+      return;
+    }
+    const src = audioCtx.createBufferSource();
+    const soft = audioCtx.createBiquadFilter();
+    const g = audioCtx.createGain();
+    src.buffer = buf;
+    src.playbackRate.value = rate;
+    soft.type = 'lowpass';
+    // Hårde slag er lysere, bløde er mere dæmpede.
+    soft.frequency.value = 1800 + 3600 * strength;
+    g.gain.value = 0.85 * Math.pow(strength, 1.4);
+    src.connect(soft).connect(g).connect(audioCtx.destination);
+    src.start();
+  } catch {
+    /* lyd er kun pynt */
+  }
+}
 export function sfxDice(dice) {
   if (!settings.sound) return;
+  // 3D-terningerne laver selv lyden ved hvert nedslag. Her sørges kun for, at filen er hentet.
+  if (dice && dice.is3d) {
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state !== 'running') audioCtx.resume();
+      sfxLoad('dice');
+    } catch {
+      /* lyd er kun pynt */
+    }
+    return;
+  }
   let n = 2;
   try {
     const vals = (dice && dice.values) || [];

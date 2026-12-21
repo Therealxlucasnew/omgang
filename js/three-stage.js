@@ -1,6 +1,6 @@
 // 3D-scener: terninger (med raflebæger) og flaske. Three.js hentes kun, når det skal bruges.
 // Kan telefonen ikke lave 3D, bruges flade terninger og en tegnet flaske i stedet.
-import { h, rollDie, reducedMotion, die2d, clear } from './ui.js?v=mxxllnw2';
+import { h, rollDie, reducedMotion, die2d, clear, diceHit } from './ui.js?v=mxxlqpfh';
 
 let threePromise = null;
 function loadThree() {
@@ -356,36 +356,110 @@ function webglDice(THREE, RoundedBoxGeometry, container, { count = 2, cup = fals
     stage.kick();
   };
   // Slår alle frie terninger. Returnerer de nye værdier for alle terninger.
+  // Kastet er regnet som fysik: terningen falder med tyngdekraft, hopper med tab af fart ved hvert
+  // nedslag, bremses af bordet og glider det sidste stykke. Lyden spilles præcis ved hvert nedslag.
+  const mTmp = new THREE.Matrix4();
+  const qTumble = new THREE.Quaternion();
+  const qYaw = new THREE.Quaternion();
+  // Areal under en stykkevis lineær fartkurve fra 0 til tid.
+  const area = (pieces, time) => {
+    let sum = 0;
+    for (const p of pieces) {
+      if (time <= p.a) break;
+      const x = Math.min(time, p.b) - p.a;
+      const len = p.b - p.a;
+      sum += p.s0 * x + ((p.s1 - p.s0) * x * x) / (2 * len);
+    }
+    return sum;
+  };
   api.roll = async () => {
     if (api.busy) return api.values.slice();
     api.busy = true;
     const jobs = [];
+    const G = 34;
+    // Alle terninger kastes samme vej, så de ikke flyver gennem hinanden.
+    const throwX = (Math.random() - 0.5) * 2.6;
+    const throwZ = 4.4 + Math.random() * 1.2;
+    const still = dur(1000) < 200;
     dice.forEach((d, i) => {
       if (d.state !== 'free') return;
       d.value = rollDie();
       const qEnd = quatFor(d.value);
-      const axis = new THREE.Vector3(Math.random() - 0.5, Math.random() * 0.4, Math.random() - 0.5).normalize();
-      const spins = (2 + Math.random() * 2) * Math.PI * 2 * (Math.random() < 0.5 ? -1 : 1);
-      const fromX = d.home[0] + (Math.random() - 0.5) * 3;
-      const fromZ = d.home[1] + 4.5 + Math.random();
-      const height = 2.6 + Math.random();
-      const q = new THREE.Quaternion();
-      const ms = dur(900 + Math.random() * 350);
+      if (still) {
+        d.mesh.quaternion.copy(qEnd);
+        d.mesh.position.set(d.home[0], 0.5, d.home[1]);
+        return;
+      }
+      const h0 = 2.2 + Math.random() * 1.0;
+      const rest = 0.4 + Math.random() * 0.12;
+      const T0 = Math.sqrt((2 * h0) / G);
+      let v = Math.sqrt(2 * G * h0);
+      const hops = [];
+      const impacts = [];
+      let tt = T0;
+      for (let k = 0; k < 5; k++) {
+        impacts.push({ t: tt, v, done: false });
+        v *= rest;
+        if (v < 1.3) break;
+        const air = (2 * v) / G;
+        hops.push({ t0: tt, air, v });
+        tt += air;
+      }
+      const tLast = tt;
+      const total = tLast + 0.2 + Math.random() * 0.14;
+      // Vandret fart: konstant i luften, mindre efter hvert nedslag, og til sidst en opbremsning.
+      const move = [{ a: 0, b: T0, s0: 1, s1: 1 }];
+      const spin = [{ a: 0, b: T0, s0: 1, s1: 1 }];
+      hops.forEach((hp, k) => {
+        move.push({ a: hp.t0, b: hp.t0 + hp.air, s0: Math.pow(0.62, k + 1), s1: Math.pow(0.62, k + 1) });
+        spin.push({ a: hp.t0, b: hp.t0 + hp.air, s0: Math.pow(0.55, k + 1), s1: Math.pow(0.55, k + 1) });
+      });
+      move.push({ a: tLast, b: total, s0: Math.pow(0.62, hops.length + 1), s1: 0 });
+      const moveAll = area(move, total);
+      const spinAll = area(spin, tLast);
+      const turns = (1.4 + Math.random() * 1.3) * Math.PI * 2 * (Math.random() < 0.5 ? -1 : 1);
+      const yawAll = (Math.random() - 0.5) * 2.4;
+      const axis = new THREE.Vector3(1, (Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.9).normalize();
+      const fromX = d.home[0] + throwX + (Math.random() - 0.5) * 0.5;
+      const fromZ = d.home[1] + throwZ + (Math.random() - 0.5) * 0.5;
+      const rate = 0.82 + Math.random() * 0.4;
       jobs.push(
         tween(
-          ms,
+          total * 1000,
           (t) => {
-            const e = easeOut(t);
-            const y = 0.5 + Math.abs(Math.cos(t * Math.PI * 2.5)) * Math.pow(1 - t, 2) * height;
-            d.mesh.position.set(fromX + (d.home[0] - fromX) * e, y, fromZ + (d.home[1] - fromZ) * e);
-            q.setFromAxisAngle(axis, (1 - e) * spins);
-            d.mesh.quaternion.copy(q).multiply(qEnd);
+            const time = t * total;
+            const p = t >= 1 ? 1 : area(move, time) / moveAll;
+            let hgt = 0;
+            if (time < T0) hgt = h0 - 0.5 * G * time * time;
+            else {
+              for (const hp of hops) {
+                const tau = time - hp.t0;
+                if (tau >= 0 && tau < hp.air) hgt = hp.v * tau - 0.5 * G * tau * tau;
+              }
+            }
+            const left = t >= 1 ? 0 : 1 - area(spin, Math.min(time, tLast)) / spinAll;
+            qTumble.setFromAxisAngle(axis, left * turns);
+            qYaw.setFromAxisAngle(up, (1 - p) * yawAll);
+            d.mesh.quaternion.copy(qYaw).multiply(qTumble).multiply(qEnd);
+            // En terning på højkant har centrum højere oppe. Så rammer hjørnet bordet, ikke midten.
+            const e = mTmp.makeRotationFromQuaternion(d.mesh.quaternion).elements;
+            const support = 0.5 * (Math.abs(e[1]) + Math.abs(e[5]) + Math.abs(e[9]));
+            d.mesh.position.set(fromX + (d.home[0] - fromX) * p, Math.max(0, hgt) + support, fromZ + (d.home[1] - fromZ) * p);
+            for (let k = 0; k < impacts.length; k++) {
+              const im = impacts[k];
+              if (!im.done && time >= im.t) {
+                im.done = true;
+                // Hakker billedet, er nedslaget allerede forbi, og så er stilhed bedre end en forsinket lyd.
+                if (time - im.t < 0.12) diceHit(Math.min(1, im.v / 13), rate * (1 + k * 0.07));
+              }
+            }
           },
-          i * 55,
+          i * 45,
         ),
       );
     });
     await Promise.all(jobs);
+    stage.kick();
     api.values = dice.map((d) => d.value);
     api.busy = false;
     return api.values.slice();
