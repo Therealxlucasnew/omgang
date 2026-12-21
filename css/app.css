@@ -683,3 +683,14 @@ button:disabled { cursor: default; }
 .kcup-n { background: var(--felt-900); padding: 4px 10px; border-radius: 999px; text-shadow: none; }
 .spice { display: grid; gap: 6px; }
 .spice .seg-btn { font-size: 15px; padding-inline: 6px; }
+
+/* ---------- Fuld skærm ---------- */
+.top-actions { display: flex; align-items: center; gap: 8px; }
+.fsbtn { flex: none; width: 48px; height: 48px; border: 0; border-radius: 50%; background: var(--felt-700); color: var(--ivory); display: grid; place-items: center; transition: transform .18s var(--ease-spring), background-color .2s; }
+.fsbtn:active { transform: scale(.92); background: var(--felt-600); }
+.fsbtn .fs-off, .fsbtn[aria-pressed="true"] .fs-on { display: none; }
+.fsbtn[aria-pressed="true"] .fs-off { display: inline; }
+.fsbtn[hidden] { display: none; }
+:fullscreen, ::backdrop { background: var(--felt-900); }
+:fullscreen body { overflow-y: auto; }
+.top { padding-top: env(safe-area-inset-top, 0px); height: calc(64px + env(safe-area-inset-top, 0px)); }

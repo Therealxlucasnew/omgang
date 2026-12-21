@@ -438,6 +438,7 @@ function init() {
     h('span', { class: 'nav-pill', 'aria-hidden': 'true' }),
   ]);
   $('players-btn').addEventListener('click', openPlayers);
+  initFullscreen();
   $('sheet-close').addEventListener('click', () => closeSheet());
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !$('sheet').hidden) closeSheet();
@@ -448,6 +449,40 @@ function init() {
   route();
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && !$('sheet').hidden) keepAwake(true);
+  });
+}
+
+// ---------- Fuld skærm ----------
+// Android og computer: rigtig fuld skærm. iPhone kan det ikke i browseren, så dér peger vi på hjemmeskærmen.
+function initFullscreen() {
+  const b = $('fs-btn');
+  const root = document.documentElement;
+  const standalone = () => matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone === true;
+  const isOn = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  if (standalone()) {
+    b.hidden = true;
+    return;
+  }
+  const sync = () => {
+    b.setAttribute('aria-pressed', String(isOn()));
+    b.setAttribute('aria-label', isOn() ? 'Forlad fuld skærm' : 'Fuld skærm');
+  };
+  document.addEventListener('fullscreenchange', sync);
+  document.addEventListener('webkitfullscreenchange', sync);
+  b.addEventListener('click', async () => {
+    const enter = root.requestFullscreen || root.webkitRequestFullscreen;
+    const leave = document.exitFullscreen || document.webkitExitFullscreen;
+    const allowed = document.fullscreenEnabled || document.webkitFullscreenEnabled;
+    if (!enter || !allowed) {
+      toast(/iPhone|iPad|iPod/.test(navigator.userAgent) ? 'På iPhone: tryk Del og vælg Føj til hjemmeskærm. Så åbner Omgang i fuld skærm.' : 'Fuld skærm virker ikke her. Læg siden på hjemmeskærmen i stedet.');
+      return;
+    }
+    try {
+      if (isOn()) await leave.call(document);
+      else await enter.call(root, { navigationUI: 'hide' });
+    } catch {
+      toast('Fuld skærm blev afvist af browseren.');
+    }
   });
 }
 
