@@ -215,8 +215,9 @@ document.addEventListener('pointerdown', () => {
     /* lyd er kun pynt */
   }
 }, { once: true });
-export function beep(freq = 660, ms = 120, type = 'sine') {
-  if (!settings.sound) return;
+// force: lyden er selve legen (Ram tiden), så den spiller også, når lyd ellers er slået fra.
+export function beep(freq = 660, ms = 120, type = 'sine', force = false) {
+  if (!settings.sound && !force) return;
   try {
     audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
     if (audioCtx.state === 'suspended') audioCtx.resume();
@@ -224,7 +225,7 @@ export function beep(freq = 660, ms = 120, type = 'sine') {
     const g = audioCtx.createGain();
     o.type = type;
     o.frequency.value = freq;
-    g.gain.setValueAtTime(0.18, audioCtx.currentTime);
+    g.gain.setValueAtTime(force ? 0.5 : 0.18, audioCtx.currentTime);
     g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + ms / 1000);
     o.connect(g).connect(audioCtx.destination);
     o.start();
