@@ -1,9 +1,25 @@
 // Ram tiden (lydleg med bip) og Imposter.
-import { h, clear, shuffle, rnd, pick, playersGate, holdButton, segmented, timerRing, countdown321, confetti, pop, buzz, beep, store, plural } from './ui.js?v=mxxhyltf';
-import { IMPOSTER_PACKS } from './data.js?v=mxxhyltf';
+import { h, clear, shuffle, rnd, pick, playersGate, holdButton, segmented, timerRing, countdown321, confetti, pop, buzz, beep, wakeAudio, store, plural } from './ui.js?v=mxxi8t3f';
+import { IMPOSTER_PACKS } from './data.js?v=mxxi8t3f';
 
 const btn = (label, onclick, cls = 'btn btn-accent btn-block') => h('button', { class: cls, type: 'button', onclick }, label);
 const secs = (ms) => (ms / 1000).toLocaleString('da-DK', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+// Point tælles automatisk, men kan rettes op og ned, hvis noget gik galt.
+function fixPoints(names, arr, onChange) {
+  const rows = h('div', { class: 'score' });
+  names.forEach((nm, i) => {
+    const v = h('strong', { class: 'score-v' }, String(arr[i]));
+    const step = (d) => () => {
+      arr[i] = Math.max(0, arr[i] + d);
+      v.textContent = String(arr[i]);
+      buzz(10);
+      onChange();
+    };
+    rows.append(h('div', { class: 'score-row' }, h('span', { class: 'score-n' }, nm), h('button', { class: 'step-b', type: 'button', 'aria-label': `Et point fra ${nm}`, onclick: step(-1) }, '−'), v, h('button', { class: 'step-b step-plus', type: 'button', 'aria-label': `Et point til ${nm}`, onclick: step(1) }, '+')));
+  });
+  return h('details', { class: 'fixpts' }, h('summary', {}, 'Ret point'), rows);
+}
 
 // ---------- Ram tiden ----------
 // Én laver en tid med to bip. De andre lytter og prøver at ramme samme længde. Tættest på vinder.
@@ -19,6 +35,7 @@ export function ramTiden(root) {
     let running = false;
     let lockUntil = 0;
     let tick = 0;
+    let alive = true;
 
     const el = h('div', { class: 'tool' });
     root.append(el);
@@ -28,10 +45,11 @@ export function ramTiden(root) {
       const label = h('span', { class: 'tap-label' }, 'Start');
       const dots = h('span', { class: 'tap-dots', 'aria-hidden': 'true' });
       const b = h('button', { class: 'tap-big', type: 'button' }, label, dots);
+      let done = false;
       b.addEventListener('pointerdown', (e) => {
         e.preventDefault();
-        const now = performance.now();
-        if (now < lockUntil) return;
+        const now = e.timeStamp || performance.now();
+        if (done || now < lockUntil) return;
         if (!running) {
           running = true;
           t0 = now;
@@ -42,6 +60,7 @@ export function ramTiden(root) {
           label.textContent = 'Stop';
         } else {
           running = false;
+          done = true;
           const ms = now - t0;
           beep(520, 200, 'sine', true);
           buzz(40);
@@ -54,7 +73,7 @@ export function ramTiden(root) {
       b.addEventListener('keydown', (e) => {
         if (e.key === ' ' || e.key === 'Enter') {
           e.preventDefault();
-          b.dispatchEvent(new PointerEvent('pointerdown'));
+          if (!e.repeat) b.dispatchEvent(new PointerEvent('pointerdown'));
         }
       });
       return b;
@@ -64,13 +83,14 @@ export function ramTiden(root) {
       h('div', { class: 'chips-static' }, names.map((n, i) => h('span', { class: 'life' + (i === leader ? ' is-cur' : '') }, h('span', {}, n), h('b', { class: 'life-n' }, String(wins[i])))));
 
     const setPhase = () => {
+      wakeAudio();
       running = false;
       clear(el).append(
         scoreRow(),
         h('div', { class: 'turnbar', role: 'status' }, h('span', { class: 'turnbar-label' }, 'Laver tiden'), h('strong', { class: 'turnbar-name' }, names[leader])),
         h('p', { class: 'tool-text tool-text-big' }, 'Alle andre lytter. Tryk for at starte, og tryk igen for at stoppe. Tiden vises ikke.'),
         tapper((ms) => {
-          if (ms < 800) {
+          if (ms < 1000) {
             setPhase();
             el.querySelector('.tool-text-big').textContent = 'Det var under et sekund. Prøv igen med en længere tid.';
             return;
@@ -98,6 +118,7 @@ export function ramTiden(root) {
     };
 
     const tryPhase = () => {
+      wakeAudio();
       running = false;
       const who = names[order[at]];
       clear(el).append(
@@ -107,7 +128,7 @@ export function ramTiden(root) {
         tapper((ms) => {
           tries.push({ i: order[at], ms });
           at++;
-          setTimeout(() => (at < order.length ? handPhase() : resultPhase()), 450);
+          setTimeout(() => alive && (at < order.length ? handPhase() : resultPhase()), 450);
         }),
       );
     };
@@ -115,7 +136,10 @@ export function ramTiden(root) {
     const resultPhase = () => {
       const ranked = tries.map((t) => ({ ...t, diff: t.ms - target })).sort((a, b) => Math.abs(a.diff) - Math.abs(b.diff));
       const best = ranked[0];
-      wins[best.i]++;
+      // To spillere: den ene gætter alene, så der skal rammes inden for et halvt sekund.
+      const solo = ranked.length === 1;
+      const hit = Math.abs(best.diff) < 500;
+      wins[solo && !hit ? leader : best.i]++;
       const big = h('strong', {}, '0,00');
       const rows = h('div', { class: 'score' });
       ranked.forEach((r, k) => {
@@ -132,14 +156,15 @@ export function ramTiden(root) {
       const last = ranked[ranked.length - 1];
       clear(el).append(
         scoreRow(),
-        h('div', { class: 'bigline' }, h('span', {}, `Tiden, ${names[leader]} lavede, i sekunder`), big),
-        h('p', { class: 'win' }, `${names[best.i]} er tættest på`),
+        h('div', { class: 'bigline' }, h('span', {}, 'Den rigtige tid i sekunder'), big),
+        h('p', { class: 'win' }, solo ? (hit ? `${names[best.i]} ramte tiden` : `${names[leader]} vinder runden`) : `${names[best.i]} er tættest på`),
         rows,
-        h('p', { class: 'tool-text' }, ranked.length > 1 ? `${names[last.i]} var længst fra og tager en tår.` : `${Math.abs(best.diff) < 500 ? names[leader] : names[best.i]} tager en tår.`),
+        h('p', { class: 'tool-text' }, ranked.length > 1 ? `${names[last.i]} var længst fra og tager en tår.` : `Inden for et halvt sekund tæller som ramt. ${hit ? names[leader] : names[best.i]} tager en tår.`),
         btn('Næste runde', () => {
           leader = (leader + 1) % names.length;
           setPhase();
         }),
+        fixPoints(names, wins, () => el.firstElementChild.replaceWith(scoreRow())),
       );
       // Tæl op til den rigtige tid, så afsløringen har lidt spænding.
       const start = performance.now();
@@ -155,7 +180,10 @@ export function ramTiden(root) {
     };
 
     setPhase();
-    return () => cancelAnimationFrame(tick);
+    return () => {
+      alive = false;
+      cancelAnimationFrame(tick);
+    };
   });
 }
 
@@ -216,14 +244,14 @@ export function imposter(root) {
           count = v;
           save();
         }, 'Antal impostere') : null,
-        segmented([[true, 'Imposteren får et hint'], [false, 'Intet hint']], hint, (v) => {
+        segmented([[true, 'Med hint'], [false, 'Uden hint']], hint, (v) => {
           hint = v;
           save();
         }, 'Hint'),
         segmented([[0, 'Ingen timer'], [120, '2 minutter'], [180, '3 minutter']], talk, (v) => {
           talk = v;
           save();
-        }, 'Diskussion'),
+        }, 'Snak'),
         h('p', { class: 'hint' }, `${plural(n, 'spiller', 'spillere')}. Telefonen går rundt, og hver spiller holder knappen nede for at se sit ord.`),
         start,
       );
@@ -242,11 +270,11 @@ export function imposter(root) {
       store.set('imp-used', [...used, w.word].slice(-400));
       // Samme spiller er ikke imposter to runder i træk, når der kun er én.
       let order = shuffle(names.map((_, i) => i));
-      if (count === 1 && order[0] === lastImp) order.push(order.shift());
+      // Kun i større grupper: i små grupper ville reglen selv afsløre, hvem det ikke er.
+      if (count === 1 && n >= 6 && order[0] === lastImp) order.push(order.shift());
       const imps = order.slice(0, count);
       lastImp = count === 1 ? imps[0] : -1;
-      const crew = names.map((_, i) => i).filter((i) => !imps.includes(i));
-      round = { ...w, cat: IMPOSTER_PACKS[w.key].name, imps, starter: pick(crew), at: 0, ties: 0 };
+      round = { ...w, cat: IMPOSTER_PACKS[w.key].name, imps, starter: rnd(n), at: 0, ties: 0 };
       pass();
     };
 
@@ -259,6 +287,8 @@ export function imposter(root) {
       const card = h('div', { class: 'imp-card is-hidden' }, lead, word);
       let seenAt = 0;
       let seen = false;
+      let open = false;
+      const shownAt = performance.now();
       const next = btn(i === n - 1 ? 'Alle har set deres ord' : 'Skjul og giv videre', () => {
         round.at++;
         if (round.at >= n) play();
@@ -266,11 +296,16 @@ export function imposter(root) {
       });
       next.disabled = true;
       const hold = holdButton('Hold for at se dit ord', () => {
+        // Et dobbelttryk fra forrige skærm må ikke vise ordet.
+        if (performance.now() - shownAt < 500) return;
+        open = true;
         seenAt = performance.now();
         card.classList.remove('is-hidden');
-        lead.textContent = isImp ? 'Du er imposter' : 'Dit ord';
-        word.textContent = isImp ? (hint ? `Hint: ${round.hint}` : 'Intet hint') : round.word;
+        lead.textContent = isImp ? (hint ? 'Du er imposter. Dit hint' : 'Du er imposter') : 'Dit ord';
+        word.textContent = isImp ? (hint ? round.hint : 'Bluf') : round.word;
       }, () => {
+        if (!open) return;
+        open = false;
         card.classList.add('is-hidden');
         lead.textContent = 'Skjult';
         word.textContent = 'Hold knappen nede';
@@ -301,13 +336,28 @@ export function imposter(root) {
       if (talk) {
         ring = timerRing(talk);
         const r = ring;
-        kids.push(h('div', { class: 'ring-row' }, ring.el), btn(`Start ${talk / 60} minutters snak`, () => r.start(talk), 'btn btn-ghost btn-block'));
+        kids.push(h('div', { class: 'ring-row' }, ring.el), h('button', { class: 'btn btn-ghost btn-block', type: 'button', onclick: (e) => {
+          e.currentTarget.disabled = true;
+          r.start(talk);
+        } }, `Start ${talk / 60} minutters snak`));
       }
       const showVote = () => {
         clear(voteHost).append(
-          h('p', { class: 'tool-text' }, 'Hvem fik flest stemmer?'),
-          h('div', { class: 'imp-packs' }, names.map((nm, i) => h('button', { class: 'chip', type: 'button', onclick: () => verdict(i) }, nm))),
-          btn(round.ties ? 'Lige igen: imposteren slipper' : 'Stemmelighed', () => {
+          h('p', { class: 'tool-text' }, 'Hvem fik flest stemmer? Tryk på navnet, og tryk igen for at afsløre.'),
+          h('div', { class: 'imp-packs' }, names.map((nm, i) => h('button', { class: 'chip', type: 'button', 'aria-pressed': 'false', onclick: (e) => {
+            // Første tryk vælger, andet tryk på samme navn afslører. Så kan et fejltryk rettes.
+            const b = e.currentTarget;
+            if (b.classList.contains('is-on')) return verdict(i);
+            voteHost.querySelectorAll('.chip').forEach((c) => {
+              c.classList.remove('is-on');
+              c.setAttribute('aria-pressed', 'false');
+              c.textContent = c.dataset.n;
+            });
+            b.classList.add('is-on');
+            b.setAttribute('aria-pressed', 'true');
+            b.textContent = `Afslør ${nm}`;
+          }, 'data-n': nm }, nm))),
+          btn(round.ties ? 'Stemmelighed igen' : 'Stemmelighed', () => {
             if (round.ties) return reveal(null, 'tie');
             round.ties++;
             play('Stemmelighed. Tag én omgang ord mere, og stem igen.');
@@ -315,7 +365,7 @@ export function imposter(root) {
         );
         voteHost.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       };
-      voteHost.append(btn('Stem: peg på tre', () => {
+      voteHost.append(btn('Stem: tæl ned fra tre', () => {
         countdown321('Peg');
         setTimeout(showVote, 3400);
       }));
@@ -324,7 +374,11 @@ export function imposter(root) {
     };
 
     // ----- Dommen -----
-    const impNames = () => round.imps.map((i) => names[i]).join(' og ');
+    const impNames = () => {
+      const a = round.imps.map((i) => names[i]);
+      return a.length > 1 ? `${a.slice(0, -1).join(', ')} og ${a[a.length - 1]}` : a[0];
+    };
+    const impWord = () => (round.imps.length > 1 ? 'Imposterne' : 'Imposteren');
     const verdict = (i) => {
       stopRing();
       if (!round.imps.includes(i)) return reveal(i, 'miss');
@@ -358,9 +412,9 @@ export function imposter(root) {
       const title = groupWins ? 'Gruppen vinder' : how === 'steal' ? `${names[voted]} gættede ordet` : round.imps.length > 1 ? 'Imposterne slap væk' : 'Imposteren slap væk';
       const text =
         how === 'caught' ? `${impNames()} tager en tår.`
-        : how === 'steal' ? 'Imposteren stjæler sejren. Alle andre tager to tåre.'
-        : how === 'miss' ? `${names[voted]} var uskyldig. Imposter var ${impNames()}. Alle andre tager en tår.`
-        : `Ingen blev stemt ud. Imposter var ${impNames()}. Alle andre tager en tår.`;
+        : how === 'steal' ? (round.imps.length > 1 ? `${names[voted]} stjæler sejren. Alle, der ikke er impostere, tager to tåre.` : 'Imposteren stjæler sejren. Alle andre tager to tåre.')
+        : how === 'miss' ? `${names[voted]} var uskyldig. ${impWord()} var ${impNames()}. Alle andre tager en tår.`
+        : `Ingen blev stemt ud. ${impWord()} var ${impNames()}. Alle andre tager en tår.`;
       clear(el).append(
         scoreRow(),
         h('p', { class: 'win' }, title),
@@ -369,6 +423,7 @@ export function imposter(root) {
         h('p', { class: 'tool-text tool-text-big', role: 'status' }, text),
         btn('Ny runde', deal),
         btn('Skift kategorier', setup, 'btn btn-ghost btn-block'),
+        fixPoints(names, points, () => el.firstElementChild.replaceWith(scoreRow())),
       );
       if (groupWins) confetti();
       pop(el.querySelector('.win'));

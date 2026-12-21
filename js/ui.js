@@ -206,21 +206,22 @@ export const settings = {
     store.set('sound', !!v);
   },
 };
-// iOS åbner kun for lyd inde i et tryk, så lyden låses op ved det første.
-document.addEventListener('pointerdown', () => {
+// iOS åbner kun for lyd inde i et tryk, og lukker igen efter skærmlås. Derfor vækkes lyden ved hvert tryk.
+export const wakeAudio = () => {
   try {
     audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
+    if (audioCtx.state !== 'running') audioCtx.resume();
   } catch {
     /* lyd er kun pynt */
   }
-}, { once: true });
+};
+['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach((t) => document.addEventListener(t, wakeAudio, { capture: true, passive: true }));
 // force: lyden er selve legen (Ram tiden), så den spiller også, når lyd ellers er slået fra.
 export function beep(freq = 660, ms = 120, type = 'sine', force = false) {
   if (!settings.sound && !force) return;
   try {
     audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
+    if (audioCtx.state !== 'running') audioCtx.resume();
     const o = audioCtx.createOscillator();
     const g = audioCtx.createGain();
     o.type = type;

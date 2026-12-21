@@ -1,8 +1,8 @@
 // Kortbunker, flaske, tilfældig spiller, fingervælger, mønt, timer, pointtavle, hold, turnering,
 // tegnelærred, 21-regler, Buzz, Kaptajn Bølle og Paranoia.
-import { h, clear, shuffle, rnd, pick, players, playersGate, holdButton, segmented, countdown321, timerRing, confetti, countUp, pop, buzz, beep, store, plural, reducedMotion } from './ui.js?v=mxxhyltf';
-import { DECKS, DRAW_WORDS, BOLLE_STEPS } from './data.js?v=mxxhyltf';
-import { createBottle } from './three-stage.js?v=mxxhyltf';
+import { h, clear, shuffle, rnd, pick, players, playersGate, holdButton, segmented, countdown321, timerRing, confetti, countUp, pop, buzz, beep, store, plural, reducedMotion } from './ui.js?v=mxxi8t3f';
+import { DECKS, DRAW_WORDS, BOLLE_STEPS } from './data.js?v=mxxi8t3f';
+import { createBottle } from './three-stage.js?v=mxxi8t3f';
 
 const btn = (label, onclick, cls = 'btn btn-accent btn-block') => h('button', { class: cls, type: 'button', onclick }, label);
 const WATER = { lead: 'Vandpause', text: 'Alle tager en tår vand.' };
@@ -440,7 +440,11 @@ export function teams(root) {
         const ul = h('ul', { class: 'bullets' });
         g.forEach((n) => ul.append(h('li', {}, n)));
         grid.append(
-          h('section', { class: 'team team-' + t }, h('h3', { class: 'tool-title' }, `Hold ${t + 1}`), ul, h('div', { class: 'team-score' }, h('span', {}, 'Vundne runder'), v, h('button', { class: 'step-b step-plus', type: 'button', 'aria-label': `En runde til hold ${t + 1}`, onclick: () => {
+          h('section', { class: 'team team-' + t }, h('h3', { class: 'tool-title' }, `Hold ${t + 1}`), ul, h('div', { class: 'team-score' }, h('span', {}, 'Vundne runder'), v, h('button', { class: 'step-b', type: 'button', 'aria-label': `En runde fra hold ${t + 1}`, onclick: () => {
+            wins[t] = Math.max(0, wins[t] - 1);
+            countUp(v, wins[t], 180);
+            buzz(10);
+          } }, '−'), h('button', { class: 'step-b step-plus', type: 'button', 'aria-label': `En runde til hold ${t + 1}`, onclick: () => {
             wins[t]++;
             countUp(v, wins[t], 180);
             buzz(15);
@@ -649,22 +653,27 @@ export function draw(root, ctx) {
     ring = timerRing(60);
     ring.el.classList.add('ring-small');
     const pts = [0, 0];
+    const plusEls = [];
     const scoreEls = pts.map((_, t) => {
       const v = h('strong', { class: 'score-v' }, '0');
       v.dataset.v = '0';
-      return h('button', { class: 'teampt', type: 'button', 'aria-label': `Point til hold ${t + 1}`, onclick: () => {
-        pts[t] += level === 'svær' ? 2 : 1;
+      const give = (d) => () => {
+        const before = pts[t];
+        pts[t] = Math.max(0, pts[t] + d);
         countUp(v, pts[t], 200);
-        buzz(15);
-        if (pts[t] >= 10) confetti();
-      } }, h('span', {}, `Hold ${t + 1}`), v, h('span', { class: 'teampt-plus', 'aria-hidden': 'true' }, level === 'svær' ? '+2' : '+1'));
+        buzz(d > 0 ? 15 : 10);
+        if (d > 0 && before < 10 && pts[t] >= 10) confetti();
+      };
+      const plus = h('button', { class: 'step-b step-plus teampt-plus', type: 'button', 'aria-label': `Point til hold ${t + 1}`, onclick: () => give(level === 'svær' ? 2 : 1)() }, level === 'svær' ? '+2' : '+1');
+      plusEls.push(plus);
+      return h('div', { class: 'teampt' }, h('span', { class: 'teampt-n' }, `Hold ${t + 1}`), v, h('button', { class: 'step-b', type: 'button', 'aria-label': `Et point fra hold ${t + 1}`, onclick: give(-1) }, '−'), plus);
     });
     const newWord = () => {
       word = pick(DRAW_WORDS[level].filter((w) => w !== word));
       strokes = [];
       redraw();
       ring.reset(60);
-      scoreEls.forEach((b) => (b.lastChild.textContent = level === 'svær' ? '+2' : '+1'));
+      plusEls.forEach((b) => (b.textContent = level === 'svær' ? '+2' : '+1'));
     };
     el.append(
       h('div', { class: 'draw-top' },
