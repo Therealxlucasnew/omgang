@@ -783,3 +783,10 @@ button:disabled { cursor: default; }
 .timepick { display: grid; grid-template-columns: 1fr auto auto auto; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; border-radius: var(--r-md); background: var(--felt-700); }
 .timepick-l { color: var(--ivory-dim); font-size: 15px; font-weight: 500; }
 .timepick .step-v { min-width: 64px; text-align: center; }
+
+/* ---------- Luft i spillerarket ---------- */
+.plist { margin-bottom: 22px; }
+.plist:empty { margin-bottom: 0; }
+.tool-actions + .tool-sub, .seg + .tool-sub { margin-top: 30px; }
+.tool-sub + .seg, .tool-sub + .bullets { margin-top: 12px; }
+.sheet-body > .tool-sub + .seg { width: calc(100% - 2 * var(--edge)); max-width: calc(480px - 2 * var(--edge)); margin-left: auto; margin-right: auto; }

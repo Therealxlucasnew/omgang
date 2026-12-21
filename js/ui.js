@@ -274,6 +274,53 @@ export function sfx(name) {
     /* lyd er kun pynt */
   }
 }
+// Terninger: filen er én terning. Den spilles én gang pr. terning, lidt forskudt og med hver sin
+// tonehøjde, så to slag aldrig lyder ens, og fem terninger lyder som flere end to.
+export function sfxDice(dice) {
+  if (!settings.sound) return;
+  let n = 2;
+  try {
+    const vals = (dice && dice.values) || [];
+    const free = dice && dice.state ? vals.filter((_, i) => dice.state(i) === 'free').length : vals.length;
+    n = Math.max(1, Math.min(6, free || vals.length || 2));
+  } catch {
+    /* brug to */
+  }
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state !== 'running') audioCtx.resume();
+    const asked = performance.now();
+    sfxLoad('dice').then((buf) => {
+      if (!buf || performance.now() - asked > 600) return;
+      const t0 = audioCtx.currentTime + 0.01;
+      const hit = (when, rate, vol) => {
+        const src = audioCtx.createBufferSource();
+        const soft = audioCtx.createBiquadFilter();
+        const g = audioCtx.createGain();
+        src.buffer = buf;
+        src.playbackRate.value = rate;
+        soft.type = 'lowpass';
+        soft.frequency.value = 3200 + Math.random() * 1600;
+        g.gain.value = vol;
+        src.connect(soft).connect(g).connect(audioCtx.destination);
+        src.start(when);
+      };
+      for (let k = 0; k < n; k++) {
+        // Hver terning lander, hopper en eller to gange og bliver svagere og lysere for hvert hop.
+        const rate = 0.78 + Math.random() * 0.5;
+        const vol = (0.8 / Math.sqrt(n)) * (0.7 + Math.random() * 0.6);
+        let when = t0 + (k === 0 ? 0 : Math.random() * 0.06 * k + 0.02);
+        const hops = 2 + Math.floor(Math.random() * 2);
+        for (let b = 0; b < hops; b++) {
+          hit(when, rate * (1 + b * 0.09), vol * Math.pow(0.45, b));
+          when += 0.09 + Math.random() * 0.08 - b * 0.02;
+        }
+      }
+    });
+  } catch {
+    /* lyd er kun pynt */
+  }
+}
 // Hent de mest brugte lyde ved første tryk, så de er klar med det samme.
 document.addEventListener('pointerdown', () => {
   if (!settings.sound) return;
