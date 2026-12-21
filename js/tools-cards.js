@@ -1,6 +1,6 @@
 // Kortspil: Ring of Fire, Stimen (højere/lavere), Bussen, Fuck the dealer.
-import { h, clear, shuffle, players, playersGate, segmented, confetti, buzz, beep, pick, plural } from './ui.js?v=mxxisv35';
-import { RING_RULES, RING_NEUTRAL } from './data.js?v=mxxisv35';
+import { h, clear, shuffle, players, playersGate, segmented, confetti, buzz, beep, pick, plural, sfx } from './ui.js?v=mxxjh02r';
+import { RING_RULES, RING_NEUTRAL } from './data.js?v=mxxjh02r';
 
 const SUITS = [
   { sym: '♠\uFE0E', name: 'spar', red: false },
@@ -106,6 +106,7 @@ export function ring(root) {
 
   const draw = (slot) => {
     if (!deck.length || slot.disabled) return;
+    sfx('card');
     started = true;
     drawOpts();
     const card = deck.pop();
@@ -207,6 +208,7 @@ export function hlCards(root) {
       locked = true;
       setTimeout(() => (locked = false), 450);
       const next = deck.pop();
+      sfx('card');
       const right = next.v !== cur.v && next.v > cur.v === up;
       show(next, true);
       if (right) {
@@ -345,6 +347,7 @@ export function bussen(root) {
           busLock = true;
           setTimeout(() => (busLock = false), 450);
           const prev = cards[at];
+          sfx('card');
           const next = cards[at + 1];
           els[at + 1].flip(true);
           const ok = next.v !== prev.v && next.v > prev.v === up;
@@ -439,6 +442,7 @@ export function ftd(root) {
   };
 
   const next = () => {
+    sfx('card');
     card = deck.pop();
     first = null;
     clear(el);

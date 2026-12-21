@@ -1,8 +1,8 @@
 // Kortbunker, flaske, tilfældig spiller, fingervælger, mønt, timer, pointtavle, hold, turnering,
 // tegnelærred, 21-regler, Buzz, Kaptajn Bølle og Paranoia.
-import { h, clear, shuffle, rnd, pick, players, playersGate, holdButton, segmented, countdown321, timerRing, confetti, countUp, pop, buzz, beep, store, plural, reducedMotion } from './ui.js?v=mxxisv35';
-import { DECKS, DRAW_WORDS, BOLLE_STEPS } from './data.js?v=mxxisv35';
-import { createBottle } from './three-stage.js?v=mxxisv35';
+import { h, clear, shuffle, rnd, pick, players, playersGate, holdButton, segmented, countdown321, timerRing, confetti, countUp, pop, buzz, beep, store, plural, reducedMotion, sfx } from './ui.js?v=mxxjh02r';
+import { DECKS, DRAW_WORDS, BOLLE_STEPS } from './data.js?v=mxxjh02r';
+import { createBottle } from './three-stage.js?v=mxxjh02r';
 
 const btn = (label, onclick, cls = 'btn btn-accent btn-block') => h('button', { class: cls, type: 'button', onclick }, label);
 const WATER = { lead: 'Vandpause', text: 'Alle tager en tår vand.' };
@@ -35,6 +35,7 @@ function promptStack(deckKeyOrCards, { water = true } = {}) {
   const el = h('div', { class: 'prompt-wrap' }, slot, count);
   const api = { el, onNext: null };
   api.next = () => {
+    sfx('card');
     shown++;
     let lead = src.lead;
     let text;
@@ -406,6 +407,7 @@ export function score(root) {
       v.dataset.v = String(pts[i]);
       const step = (d) => () => {
         pts[i] += d;
+        if (d > 0) sfx('point');
         countUp(v, pts[i], 180);
         buzz(10);
         save();
@@ -679,6 +681,7 @@ export function draw(root, ctx) {
         pts[t] = Math.max(0, pts[t] + d);
         countUp(v, pts[t], 200);
         buzz(d > 0 ? 15 : 10);
+        if (d > 0) sfx('point');
         if (d > 0 && before < 10 && pts[t] >= 10) confetti();
       };
       const plus = h('button', { class: 'step-b step-plus teampt-plus', type: 'button', 'aria-label': `Point til hold ${t + 1}`, onclick: () => give(level === 'svær' ? 2 : 1)() }, level === 'svær' ? '+2' : '+1');
@@ -686,6 +689,7 @@ export function draw(root, ctx) {
       return h('div', { class: 'teampt' }, h('span', { class: 'teampt-n' }, `Hold ${t + 1}`), v, h('button', { class: 'step-b', type: 'button', 'aria-label': `Et point fra hold ${t + 1}`, onclick: give(-1) }, '−'), plus);
     });
     const newWord = () => {
+      sfx('pen');
       word = pick(DRAW_WORDS[level].filter((w) => w !== word));
       strokes = [];
       redraw();

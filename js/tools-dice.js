@@ -1,6 +1,6 @@
 // Terningspil: Meyer, Yatzy, 10.000, Snyd, Skib-kaptajn-mandskab, Højere/lavere, Tremands, 7-11-dobbelt, frie terninger.
-import { h, add, clear, playersGate, holdButton, segmented, die2d, countUp, confetti, pop, buzz, beep, rollDie, plural } from './ui.js?v=mxxisv35';
-import { createDice } from './three-stage.js?v=mxxisv35';
+import { h, add, clear, playersGate, holdButton, segmented, die2d, countUp, confetti, pop, buzz, beep, rollDie, plural, sfx } from './ui.js?v=mxxjh02r';
+import { createDice } from './three-stage.js?v=mxxjh02r';
 
 // Opretter terningscenen og rydder op, også hvis værktøjet lukkes mens 3D hentes.
 function withDice(stageEl, opts, ready) {
@@ -335,7 +335,7 @@ export function yatzy(root) {
           if (rolls >= 3 || dice.busy) return;
           if (rolls > 0 && [0, 1, 2, 3, 4].every((i) => dice.state(i) === 'held')) return;
           b.disabled = true;
-          await dice.roll();
+          (sfx('dice'), await dice.roll());
           rolls++;
           render();
         });
@@ -462,7 +462,7 @@ export function titusind(root) {
     const doRoll = async () => {
       started = true;
       clear(actions);
-      await dice.roll();
+      (sfx('dice'), await dice.roll());
       const freeVals = dice.values.filter((_, i) => dice.state(i) === 'free');
       rolled = true;
       if (!hasScore(freeVals)) {
@@ -629,7 +629,7 @@ export function skib(root) {
         actions.append(
           btn(rolls === 0 ? 'Slå terningerne' : need === 0 ? 'Slå lasten om' : 'Slå igen', async () => {
             clear(actions);
-            await dice.roll();
+            (sfx('dice'), await dice.roll());
             rolls++;
             autoLock();
             render();
@@ -662,7 +662,7 @@ export function hlDice(root) {
       actions.append(
         btn('Slå terningerne', async () => {
           clear(actions);
-          prev = sum(await dice.roll());
+          prev = sum((sfx('dice'), await dice.roll()));
           msg.textContent = 'Bliver næste slag højere eller lavere?';
           render();
         }),
@@ -671,7 +671,7 @@ export function hlDice(root) {
     }
     const guess = (dir) => async () => {
       clear(actions);
-      const s = sum(await dice.roll());
+      const s = sum((sfx('dice'), await dice.roll()));
       if (s === prev) {
         msg.textContent = `Lige: ${s} igen. Alle skåler.`;
         buzz([40, 40, 40]);
@@ -729,7 +729,7 @@ export function diceRules(root, ctx) {
   return withDice(stage, { count: 2 }, (dice) => {
     const b = btn('Slå terningerne', async () => {
       b.disabled = true;
-      const [x, y] = await dice.roll();
+      const [x, y] = (sfx('dice'), await dice.roll());
       const r = read(x, y);
       clear(out).append(h('span', {}, 'Sum'), h('strong', {}, String(x + y)));
       msg.textContent = r.text;
@@ -759,7 +759,7 @@ export function freeDice(root) {
     };
     const b = btn('Slå terningerne', async () => {
       b.disabled = true;
-      await dice.roll();
+      (sfx('dice'), await dice.roll());
       show();
       b.disabled = false;
     });

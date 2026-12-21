@@ -235,6 +235,55 @@ export function beep(freq = 660, ms = 120, type = 'sine', force = false) {
     /* lyd er kun pynt */
   }
 }
+// Rigtige lydeffekter. Filerne hentes første gang, de bruges, og spilles gennem samme lydkanal som bippene.
+const sfxUrl = (name) => new URL(`../snd/${name}.mp3`, import.meta.url).href;
+const sfxBuf = {};
+const sfxLast = {};
+const sfxGain = { dice: 0.9, card: 0.8, win: 0.7, buzzer: 0.6, point: 0.6, pen: 0.7 };
+function sfxLoad(name) {
+  if (!sfxBuf[name]) {
+    sfxBuf[name] = fetch(sfxUrl(name))
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error('mangler'))))
+      .then((ab) => new Promise((ok, fail) => audioCtx.decodeAudioData(ab, ok, fail)))
+      .catch(() => {
+        sfxBuf[name] = null;
+        return null;
+      });
+  }
+  return sfxBuf[name];
+}
+export function sfx(name) {
+  if (!settings.sound) return;
+  const now = performance.now();
+  if (now - (sfxLast[name] || 0) < 90) return;
+  sfxLast[name] = now;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state !== 'running') audioCtx.resume();
+    sfxLoad(name).then((buf) => {
+      // Kom filen for sent, er øjeblikket forbi, og så er stilhed bedre end en forsinket lyd.
+      if (!buf || performance.now() - now > 600) return;
+      const src = audioCtx.createBufferSource();
+      const g = audioCtx.createGain();
+      src.buffer = buf;
+      g.gain.value = sfxGain[name] || 0.7;
+      src.connect(g).connect(audioCtx.destination);
+      src.start();
+    });
+  } catch {
+    /* lyd er kun pynt */
+  }
+}
+// Hent de mest brugte lyde ved første tryk, så de er klar med det samme.
+document.addEventListener('pointerdown', () => {
+  if (!settings.sound) return;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    ['dice', 'card', 'point', 'win', 'buzzer', 'pen'].forEach(sfxLoad);
+  } catch {
+    /* lyd er kun pynt */
+  }
+}, { once: true, capture: true });
 export function buzz(pattern = 30) {
   try {
     if (navigator.vibrate) navigator.vibrate(pattern);
@@ -277,6 +326,7 @@ export function pop(el) {
 }
 
 export function confetti() {
+  sfx('win');
   if (reducedMotion()) return;
   const c = h('canvas', { class: 'confetti', 'aria-hidden': 'true' });
   document.body.append(c);
@@ -397,7 +447,7 @@ export function timerRing(seconds, { onDone } = {}) {
           api.running = false;
           el.classList.add('ring-done');
           label.textContent = '0';
-          beep(220, 500, 'square');
+          sfx('buzzer');
           buzz([120, 60, 220]);
           if (onDone) onDone();
           return;

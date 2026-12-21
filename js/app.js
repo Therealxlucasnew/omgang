@@ -1,11 +1,11 @@
 // Forside, navigation og arket, som spil og værktøjer åbner i.
-import { h, add, clear, store, players, playerEditor, countUp, segmented, settings, buzz, shuffle, toast } from './ui.js?v=mxxisv35';
-import { GAMES, KIT, KINDS, MODE_TEXT } from './data.js?v=mxxisv35';
-import { createDice } from './three-stage.js?v=mxxisv35';
-import * as diceTools from './tools-dice.js?v=mxxisv35';
-import * as cardTools from './tools-cards.js?v=mxxisv35';
-import * as partyTools from './tools-party.js?v=mxxisv35';
-import * as extraTools from './tools-extra.js?v=mxxisv35';
+import { h, add, clear, store, players, playerEditor, countUp, segmented, settings, buzz, shuffle, toast, sfx } from './ui.js?v=mxxjh02r';
+import { GAMES, KIT, KINDS, MODE_TEXT } from './data.js?v=mxxjh02r';
+import { createDice } from './three-stage.js?v=mxxjh02r';
+import * as diceTools from './tools-dice.js?v=mxxjh02r';
+import * as cardTools from './tools-cards.js?v=mxxjh02r';
+import * as partyTools from './tools-party.js?v=mxxjh02r';
+import * as extraTools from './tools-extra.js?v=mxxjh02r';
 
 const TOOLS = {
   meyer: diceTools.meyer,
@@ -81,6 +81,7 @@ function hero() {
     const roll = async (e) => {
       b.disabled = true;
       if (e) buzz(15);
+      sfx('dice');
       const v = await dice.roll();
       countUp(total, v[0] + v[1], 350);
       b.disabled = false;
