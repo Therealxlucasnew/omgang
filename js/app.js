@@ -1,11 +1,11 @@
 // Forside, navigation og arket, som spil og værktøjer åbner i.
-import { h, add, clear, store, players, playerEditor, countUp, segmented, settings, buzz, shuffle, toast, sfx, sfxDice } from './ui.js?v=mxxltmtm';
-import { GAMES, KIT, KINDS, MODE_TEXT } from './data.js?v=mxxltmtm';
-import { createDice } from './three-stage.js?v=mxxltmtm';
-import * as diceTools from './tools-dice.js?v=mxxltmtm';
-import * as cardTools from './tools-cards.js?v=mxxltmtm';
-import * as partyTools from './tools-party.js?v=mxxltmtm';
-import * as extraTools from './tools-extra.js?v=mxxltmtm';
+import { h, add, clear, store, players, playerEditor, countUp, segmented, settings, buzz, shuffle, toast, sfx, sfxDice } from './ui.js?v=mxxly1v9';
+import { GAMES, KIT, KINDS, MODE_TEXT } from './data.js?v=mxxly1v9';
+import { createDice } from './three-stage.js?v=mxxly1v9';
+import * as diceTools from './tools-dice.js?v=mxxly1v9';
+import * as cardTools from './tools-cards.js?v=mxxly1v9';
+import * as partyTools from './tools-party.js?v=mxxly1v9';
+import * as extraTools from './tools-extra.js?v=mxxly1v9';
 
 const TOOLS = {
   meyer: diceTools.meyer,

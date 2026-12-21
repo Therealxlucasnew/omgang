@@ -1,6 +1,6 @@
 // 3D-scener: terninger (med raflebæger) og flaske. Three.js hentes kun, når det skal bruges.
 // Kan telefonen ikke lave 3D, bruges flade terninger og en tegnet flaske i stedet.
-import { h, rollDie, reducedMotion, die2d, clear, diceHit } from './ui.js?v=mxxltmtm';
+import { h, rollDie, reducedMotion, die2d, clear, diceHit } from './ui.js?v=mxxly1v9';
 
 let threePromise = null;
 function loadThree() {
@@ -375,17 +375,14 @@ function webglDice(THREE, RoundedBoxGeometry, container, { count = 2, cup = fals
   api.roll = async () => {
     if (api.busy) return api.values.slice();
     api.busy = true;
-    const jobs = [];
     const G = 34;
-    // Alle terninger kastes samme vej, så de ikke flyver gennem hinanden.
-    // Hvert kast er sit eget: retning, kraft og højde trækkes på ny.
-    const throwAng = Math.random() * Math.PI * 2;
-    const throwLen = 3.6 + Math.random() * 2.6;
-    const throwX = Math.cos(throwAng) * throwLen;
-    const throwZ = Math.sin(throwAng) * throwLen;
-    const power = 0.75 + Math.random() * 0.6;
     const still = dur(1000) < 200;
-    dice.forEach((d, i) => {
+    // Kastet kommer altid nede fra, mod spilleren. Vinkel, længde og kraft trækkes på ny hver gang.
+    const throwX = (Math.random() - 0.5) * 3.4;
+    const throwZ = 4.2 + Math.random() * 2.2;
+    const power = 0.75 + Math.random() * 0.6;
+    const plans = [];
+    dice.forEach((d) => {
       if (d.state !== 'free') return;
       d.value = rollDie();
       const qEnd = quatFor(d.value);
@@ -394,6 +391,7 @@ function webglDice(THREE, RoundedBoxGeometry, container, { count = 2, cup = fals
         d.mesh.position.set(d.home[0], 0.5, d.home[1]);
         return;
       }
+      // Hver terning har sin egen højde, sit eget spring og sin egen rotation.
       const h0 = (1.5 + Math.random() * 1.9) * power;
       const rest = 0.3 + Math.random() * 0.28;
       const T0 = Math.sqrt((2 * h0) / G);
@@ -409,62 +407,55 @@ function webglDice(THREE, RoundedBoxGeometry, container, { count = 2, cup = fals
         hops.push({ t0: tt, air, v });
         tt += air;
       }
-      const tLast = tt;
-      const total = tLast + 0.2 + Math.random() * 0.14;
-      // Vandret fart: konstant i luften, mindre efter hvert nedslag, og til sidst en opbremsning.
-      const move = [{ a: 0, b: T0, s0: 1, s1: 1 }];
       const spin = [{ a: 0, b: T0, s0: 1, s1: 1 }];
-      hops.forEach((hp, k) => {
-        move.push({ a: hp.t0, b: hp.t0 + hp.air, s0: Math.pow(0.62, k + 1), s1: Math.pow(0.62, k + 1) });
-        spin.push({ a: hp.t0, b: hp.t0 + hp.air, s0: Math.pow(0.55, k + 1), s1: Math.pow(0.55, k + 1) });
+      hops.forEach((hp, k) => spin.push({ a: hp.t0, b: hp.t0 + hp.air, s0: Math.pow(0.55, k + 1), s1: Math.pow(0.55, k + 1) }));
+      plans.push({
+        d, qEnd, h0, T0, hops, impacts, spin,
+        tLast: tt,
+        spinAll: area(spin, tt),
+        turns: (0.7 + Math.random() * 2.6) * power * Math.PI * 2 * (Math.random() < 0.5 ? -1 : 1),
+        yawAll: (Math.random() - 0.5) * 5,
+        axis: new THREE.Vector3(Math.random() - 0.5, (Math.random() - 0.5) * 0.6, Math.random() - 0.5).normalize(),
+        toX: d.home[0] + (Math.random() - 0.5) * 0.24,
+        toZ: d.home[1] + (Math.random() - 0.5) * 0.24,
+        rate: 0.82 + Math.random() * 0.4,
       });
-      move.push({ a: tLast, b: total, s0: Math.pow(0.62, hops.length + 1), s1: 0 });
-      const moveAll = area(move, total);
-      const spinAll = area(spin, tLast);
-      const turns = (0.7 + Math.random() * 2.6) * power * Math.PI * 2 * (Math.random() < 0.5 ? -1 : 1);
-      const yawAll = (Math.random() - 0.5) * 5;
-      // Terningen lander ikke helt på sin plads hver gang.
-      const toX = d.home[0] + (Math.random() - 0.5) * 0.3;
-      const toZ = d.home[1] + (Math.random() - 0.5) * 0.3;
-      const axis = new THREE.Vector3(Math.random() - 0.5, (Math.random() - 0.5) * 0.6, Math.random() - 0.5).normalize();
-      const fromX = toX + throwX + (Math.random() - 0.5) * 0.9;
-      const fromZ = toZ + throwZ + (Math.random() - 0.5) * 0.9;
-      const rate = 0.82 + Math.random() * 0.4;
-      jobs.push(
-        tween(
-          total * 1000,
-          (t) => {
-            const time = t * total;
-            const p = t >= 1 ? 1 : area(move, time) / moveAll;
-            let hgt = 0;
-            if (time < T0) hgt = h0 - 0.5 * G * time * time;
-            else {
-              for (const hp of hops) {
-                const tau = time - hp.t0;
-                if (tau >= 0 && tau < hp.air) hgt = hp.v * tau - 0.5 * G * tau * tau;
-              }
-            }
-            const left = t >= 1 ? 0 : 1 - area(spin, Math.min(time, tLast)) / spinAll;
-            qTumble.setFromAxisAngle(axis, left * turns);
-            qYaw.setFromAxisAngle(up, (1 - p) * yawAll);
-            d.mesh.quaternion.copy(qYaw).multiply(qTumble).multiply(qEnd);
-            // En terning på højkant har centrum højere oppe. Så rammer hjørnet bordet, ikke midten.
-            const e = mTmp.makeRotationFromQuaternion(d.mesh.quaternion).elements;
-            const support = 0.5 * (Math.abs(e[1]) + Math.abs(e[5]) + Math.abs(e[9]));
-            d.mesh.position.set(fromX + (toX - fromX) * p, Math.max(0, hgt) + support, fromZ + (toZ - fromZ) * p);
-            for (let k = 0; k < impacts.length; k++) {
-              const im = impacts[k];
-              if (!im.done && time >= im.t) {
-                im.done = true;
-                // Hakker billedet, er nedslaget allerede forbi, og så er stilhed bedre end en forsinket lyd.
-                if (time - im.t < 0.12) diceHit(Math.min(1, im.v / 13), rate * (1 + k * 0.07));
-              }
-            }
-          },
-          Math.random() * 60 + i * (20 + Math.random() * 50),
-        ),
-      );
     });
+    // Alle terninger følger samme bane hen over bordet, bare forskudt til hver sin plads.
+    // Så holder de afstand hele vejen og kan ikke ramme hinanden.
+    const total = plans.reduce((m, pl) => Math.max(m, pl.tLast), 0) + 0.22 + Math.random() * 0.14;
+    const curve = 1.8 + Math.random() * 1.2;
+    const jobs = plans.map((pl) =>
+      tween(total * 1000, (t) => {
+        const { d } = pl;
+        const time = t * total;
+        const p = t >= 1 ? 1 : 1 - Math.pow(1 - t, curve);
+        let hgt = 0;
+        if (time < pl.T0) hgt = pl.h0 - 0.5 * G * time * time;
+        else {
+          for (const hp of pl.hops) {
+            const tau = time - hp.t0;
+            if (tau >= 0 && tau < hp.air) hgt = hp.v * tau - 0.5 * G * tau * tau;
+          }
+        }
+        const left = t >= 1 ? 0 : 1 - area(pl.spin, Math.min(time, pl.tLast)) / pl.spinAll;
+        qTumble.setFromAxisAngle(pl.axis, left * pl.turns);
+        qYaw.setFromAxisAngle(up, (1 - p) * pl.yawAll);
+        d.mesh.quaternion.copy(qYaw).multiply(qTumble).multiply(pl.qEnd);
+        // En terning på højkant har centrum højere oppe. Så rammer hjørnet bordet, ikke midten.
+        const e = mTmp.makeRotationFromQuaternion(d.mesh.quaternion).elements;
+        const support = 0.5 * (Math.abs(e[1]) + Math.abs(e[5]) + Math.abs(e[9]));
+        d.mesh.position.set(pl.toX + throwX * (1 - p), Math.max(0, hgt) + support, pl.toZ + throwZ * (1 - p));
+        for (let k = 0; k < pl.impacts.length; k++) {
+          const im = pl.impacts[k];
+          if (!im.done && time >= im.t) {
+            im.done = true;
+            // Hakker billedet, er nedslaget allerede forbi, og så er stilhed bedre end en forsinket lyd.
+            if (time - im.t < 0.12) diceHit(Math.min(1, im.v / 13), pl.rate * (1 + k * 0.07));
+          }
+        }
+      }),
+    );
     await Promise.all(jobs);
     stage.kick();
     api.values = dice.map((d) => d.value);
