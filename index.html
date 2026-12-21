@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="da" data-mode="by">
+<head>
+<meta charset="utf-8">
+<title>Omgang</title>
+<meta name="claude:search" content="Omgang er en dansk samling af festspil og drukspil til en vennegruppe: nemme spil til baren (By) og lidt sværere spil til forfesten (Pre). Man vælger et spil, læser reglerne og spiller direkte på telefonen med 3D-terninger, raflebæger, spillekort, flaskespin, tegnelærred, timer og pointtavle. Indeholder Meyer, Yatzy, 10.000, Snyd, Ring of Fire, Bussen, Jeg har aldrig, Sandhed eller konsekvens og Tegn og gæt. Mørkt, flaskegrønt design med benhvide terninger.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0A1F19">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,600..800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.min.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <h1 class="brand">Omgang</h1>
+    <button class="pbtn" id="players-btn" type="button">Tilføj spillere</button>
+  </header>
+  <main>
+    <div id="hero-host"></div>
+    <div id="controls"></div>
+    <div id="list" class="list"></div>
+    <p class="foot">En tår er en lille slurk, og vand tæller lige så meget. Alle må sige pas. Kør aldrig selv hjem.</p>
+  </main>
+  <nav id="nav" class="nav" aria-label="Hovedmenu" data-at="0"></nav>
+</div>
+
+<section id="sheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden>
+  <div class="sheet-bar">
+    <button class="sheet-close" id="sheet-close" type="button" aria-label="Luk">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <h2 id="sheet-title" class="sheet-title"></h2>
+  </div>
+  <div id="sheet-body" class="sheet-body"></div>
+</section>
+
+<div id="toasts" class="toasts"></div>
+<noscript><p style="padding:24px;color:#F4ECD8">Omgang skal bruge JavaScript for at slå terninger og vende kort.</p></noscript>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

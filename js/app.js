@@ -1,0 +1,454 @@
+// Forside, navigation og arket, som spil og værktøjer åbner i.
+import { h, add, clear, store, players, playerEditor, countUp, segmented, settings, buzz, shuffle, toast } from './ui.js';
+import { GAMES, KIT, KINDS, MODE_TEXT } from './data.js';
+import { createDice } from './three-stage.js';
+import * as diceTools from './tools-dice.js';
+import * as cardTools from './tools-cards.js';
+import * as partyTools from './tools-party.js';
+
+const TOOLS = {
+  meyer: diceTools.meyer,
+  yatzy: diceTools.yatzy,
+  titusind: diceTools.titusind,
+  skib: diceTools.skib,
+  hlDice: diceTools.hlDice,
+  diceRules: diceTools.diceRules,
+  freeDice: diceTools.freeDice,
+  snyd: diceTools.snyd,
+  ring: cardTools.ring,
+  hlCards: cardTools.hlCards,
+  bussen: cardTools.bussen,
+  ftd: cardTools.ftd,
+  deck: partyTools.deck,
+  bottle: partyTools.bottle,
+  sandhed: partyTools.sandhed,
+  picker: partyTools.picker,
+  fingers: partyTools.fingers,
+  coin: partyTools.coin,
+  paranoia: partyTools.paranoia,
+  countdown: partyTools.countdown,
+  score: partyTools.score,
+  teams: partyTools.teams,
+  bracket: partyTools.bracket,
+  draw: partyTools.draw,
+  regler21: partyTools.regler21,
+  buzz: partyTools.buzzTool,
+  checklist: partyTools.checklist,
+};
+
+// Små tegninger af spillets ting (ingen emoji).
+const ART = {
+  dice: '<svg viewBox="0 0 64 48" aria-hidden="true"><g transform="rotate(-10 20 26)"><rect x="6" y="12" width="28" height="28" rx="6" class="a-fill"/><circle cx="14" cy="20" r="2.6" class="a-ink"/><circle cx="20" cy="26" r="2.6" class="a-ink"/><circle cx="26" cy="32" r="2.6" class="a-ink"/></g><g transform="rotate(12 46 22)"><rect x="34" y="8" width="24" height="24" rx="5" class="a-fill"/><circle cx="41" cy="15" r="2.3" class="a-ink"/><circle cx="51" cy="25" r="2.3" class="a-ink"/></g></svg>',
+  cup: '<svg viewBox="0 0 64 48" aria-hidden="true"><path d="M20 6h24l6 34H14z" class="a-mode"/><path d="M14 40h36" class="a-line"/><path d="M21 12h22" class="a-line a-dim"/><rect x="48" y="30" width="12" height="12" rx="3" class="a-fill" transform="rotate(14 54 36)"/><circle cx="54" cy="36" r="1.8" class="a-ink"/></svg>',
+  card: '<svg viewBox="0 0 64 48" aria-hidden="true"><rect x="12" y="8" width="24" height="34" rx="4" class="a-mode" transform="rotate(-12 24 25)"/><rect x="28" y="6" width="24" height="34" rx="4" class="a-fill" transform="rotate(8 40 23)"/><path d="M40 17c-3-4-8 0-4 4l4 4 4-4c4-4-1-8-4-4z" class="a-red" transform="rotate(8 40 23)"/></svg>',
+  bottle: '<svg viewBox="0 0 64 48" aria-hidden="true"><g transform="rotate(-24 32 24)"><path d="M8 18h28c4 0 6 3 10 3h8v6h-8c-4 0-6 3-10 3H8c-2 0-3-1-3-3v-6c0-2 1-3 3-3z" class="a-mode"/><rect x="14" y="18" width="14" height="12" class="a-fill"/><rect x="54" y="20" width="4" height="8" rx="1" class="a-fill"/></g></svg>',
+  pen: '<svg viewBox="0 0 64 48" aria-hidden="true"><path d="M8 38c8-10 12 6 20-4s10-14 18-10" class="a-line a-modeline"/><g transform="rotate(40 46 18)"><rect x="42" y="2" width="8" height="26" rx="2" class="a-fill"/><path d="M42 28l4 8 4-8z" class="a-ink"/></g></svg>',
+  people: '<svg viewBox="0 0 64 48" aria-hidden="true"><circle cx="22" cy="16" r="7" class="a-fill"/><path d="M8 42c0-9 6-14 14-14s14 5 14 14z" class="a-fill"/><circle cx="44" cy="18" r="6" class="a-mode"/><path d="M32 42c0-8 5-12 12-12s12 4 12 12z" class="a-mode"/></svg>',
+  hand: '<svg viewBox="0 0 64 48" aria-hidden="true"><circle cx="20" cy="24" r="9" class="a-line a-modeline"/><circle cx="20" cy="24" r="3.5" class="a-mode"/><circle cx="44" cy="18" r="7" class="a-line"/><circle cx="44" cy="18" r="2.8" class="a-fill"/><circle cx="46" cy="38" r="5" class="a-line a-dim"/></svg>',
+  coin: '<svg viewBox="0 0 64 48" aria-hidden="true"><ellipse cx="32" cy="27" rx="20" ry="14" class="a-modedeep"/><ellipse cx="32" cy="22" rx="20" ry="14" class="a-mode"/><path d="M24 25l3-8 5 5 5-5 3 8z" class="a-ink"/></svg>',
+  timer: '<svg viewBox="0 0 64 48" aria-hidden="true"><circle cx="32" cy="27" r="16" class="a-line"/><path d="M32 27V16" class="a-line a-modeline"/><path d="M32 27l8 5" class="a-line"/><rect x="28" y="4" width="8" height="5" rx="2" class="a-fill"/></svg>',
+  score: '<svg viewBox="0 0 64 48" aria-hidden="true"><rect x="10" y="26" width="10" height="16" rx="2" class="a-fill"/><rect x="27" y="10" width="10" height="32" rx="2" class="a-mode"/><rect x="44" y="18" width="10" height="24" rx="2" class="a-fill"/></svg>',
+};
+const NAV_ICON = {
+  spil: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="12" height="17" rx="2.5"/><path d="M19 7l1.5.4a2 2 0 011.4 2.5l-2.6 9.6a2 2 0 01-2.5 1.4L15 20.5"/><path d="M10 9.5v4M8 11.5h4"/></svg>',
+  terninger: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1" class="dot"/><circle cx="12" cy="12" r="1" class="dot"/><circle cx="15.5" cy="15.5" r="1" class="dot"/></svg>',
+  kit: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 6.5v5.5l3.5 2.2"/></svg>',
+  folk: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3 20c0-3.6 2.6-6 6-6s6 2.4 6 6"/><circle cx="17" cy="9.5" r="2.5"/><path d="M17.5 14.2c2.2.5 3.5 2.4 3.5 5.3"/></svg>',
+};
+
+const $ = (id) => document.getElementById(id);
+let mode = store.get('mode', 'by');
+let kind = 'alle';
+let view = 'spil'; // 'spil' eller 'kit'
+
+// ---------- Forside: bordet med to terninger ----------
+function hero() {
+  const stage = h('div', { class: 'dice-stage hero-stage', 'aria-label': 'To terninger' });
+  const total = h('strong', { class: 'hero-sum' }, '');
+  const b = h('button', { class: 'btn btn-accent btn-block', type: 'button', disabled: true }, 'Slå terningerne');
+  const el = h(
+    'section',
+    { class: 'hero', 'aria-label': 'Bordet' },
+    stage,
+    h('div', { class: 'hero-line' }, h('p', { class: 'hero-text' }, 'Spil til bordet, i byen og derhjemme.'), h('div', { class: 'hero-sumbox', 'aria-live': 'polite' }, h('span', {}, 'Sum'), total)),
+    b,
+  );
+  createDice(stage, { count: 2 }).then((dice) => {
+    stage.classList.add('is-ready');
+    const roll = async (e) => {
+      b.disabled = true;
+      if (e) buzz(15);
+      const v = await dice.roll();
+      countUp(total, v[0] + v[1], 350);
+      b.disabled = false;
+    };
+    b.addEventListener('click', roll);
+    dice.onTap = () => roll(true);
+    roll();
+  });
+  return el;
+}
+
+// ---------- Lister ----------
+function levelPips(n) {
+  const s = h('span', { class: 'lvl', role: 'img', 'aria-label': `Sværhedsgrad ${n} af 3` });
+  for (let i = 1; i <= 3; i++) s.append(h('i', { class: i <= n ? 'on' : '' }));
+  return s;
+}
+
+function gameCard(g, i) {
+  const big = !!(g.tool && g.art);
+  return h(
+    'button',
+    { class: 'gcard' + (big ? ' gcard-big' : ''), type: 'button', style: { '--i': String(Math.min(i, 12)) }, onclick: () => openGame(g) },
+    h('span', { class: 'gcard-main' }, h('span', { class: 'gcard-name' }, g.name), h('span', { class: 'gcard-pitch' }, g.pitch), h('span', { class: 'gcard-meta' }, /\d$/.test(g.players) ? `${g.players} spillere` : g.players, levelPips(g.level))),
+    big ? h('span', { class: 'gcard-art', html: ART[g.art] }) : null,
+    g.tool && !big ? h('span', { class: 'gcard-tag' }, 'Med værktøj') : null,
+  );
+}
+
+function kitCard(k, i) {
+  return h(
+    'button',
+    { class: 'gcard gcard-big', type: 'button', style: { '--i': String(i) }, onclick: () => openTool(k.name, k.tool, {}) },
+    h('span', { class: 'gcard-main' }, h('span', { class: 'gcard-name' }, k.name), h('span', { class: 'gcard-pitch' }, k.pitch)),
+    h('span', { class: 'gcard-art', html: ART[k.art] }),
+  );
+}
+
+function renderList() {
+  const list = $('list');
+  clear(list);
+  list.classList.remove('list-in');
+  void list.offsetWidth;
+  list.classList.add('list-in');
+  if (view === 'kit') {
+    KIT.forEach((k, i) => list.append(kitCard(k, i)));
+    return;
+  }
+  const games = GAMES.filter((g) => g.mode.includes(mode) && (kind === 'alle' || g.kind === kind));
+  if (!games.length) {
+    list.append(h('p', { class: 'empty' }, 'Ingen spil af den slags her. Prøv et andet filter.'));
+    return;
+  }
+  games.forEach((g, i) => list.append(gameCard(g, i)));
+}
+
+function renderControls() {
+  const c = $('controls');
+  clear(c);
+  document.documentElement.dataset.mode = mode;
+  if (view === 'kit') {
+    c.append(h('h2', { class: 'sec-title' }, 'Værktøjer'), h('p', { class: 'sec-text' }, 'Løse ting til bordet, uden et bestemt spil.'));
+    return;
+  }
+  const sw = h('div', { class: 'modesw', role: 'group', 'aria-label': 'Hvor er I?' });
+  [['by', 'By'], ['pre', 'Pre']].forEach(([m, label]) =>
+    sw.append(
+      h('button', { class: 'modesw-btn' + (m === mode ? ' is-on' : ''), type: 'button', 'aria-pressed': m === mode ? 'true' : 'false', onclick: () => {
+        if (m === mode) return;
+        mode = m;
+        store.set('mode', mode);
+        const kinds = new Set(GAMES.filter((g) => g.mode.includes(mode)).map((g) => g.kind));
+        if (kind !== 'alle' && !kinds.has(kind)) kind = 'alle';
+        renderControls();
+        renderList();
+      } }, label),
+    ),
+  );
+  sw.dataset.at = mode;
+  const kinds = new Set(GAMES.filter((g) => g.mode.includes(mode)).map((g) => g.kind));
+  const chips = h('div', { class: 'chips chips-scroll', role: 'group', 'aria-label': 'Filtrer spil' });
+  KINDS.filter(([k]) => k === 'alle' || kinds.has(k)).forEach(([k, label]) =>
+    chips.append(
+      h('button', { class: 'chip' + (k === kind ? ' is-on' : ''), type: 'button', 'aria-pressed': k === kind ? 'true' : 'false', onclick: () => {
+        kind = k;
+        renderControls();
+        renderList();
+      } }, label),
+    ),
+  );
+  const surprise = h('button', { class: 'chip chip-plain', type: 'button', onclick: () => {
+    const pool = GAMES.filter((g) => g.mode.includes(mode));
+    openGame(shuffle(pool)[0]);
+  } }, 'Vælg et for os');
+  chips.append(surprise);
+  c.append(h('div', { class: 'modebar' }, sw), h('p', { class: 'sec-text' }, MODE_TEXT[mode]), chips);
+}
+
+// ---------- Arket ----------
+let sheetCleanup = null;
+let lastFocus = null;
+let wakeLock = null;
+let wantAwake = false;
+
+async function keepAwake(on) {
+  wantAwake = on;
+  try {
+    if (on && navigator.wakeLock) {
+      const lock = await navigator.wakeLock.request('screen');
+      if (!wantAwake) return lock.release();
+      wakeLock = lock;
+    } else if (!on && wakeLock) {
+      const lock = wakeLock;
+      wakeLock = null;
+      await lock.release();
+    }
+  } catch {
+    /* skærmlås er kun en hjælp */
+  }
+}
+
+function openSheet(title, build) {
+  closeSheet(true);
+  lastFocus = document.activeElement;
+  const sheet = $('sheet');
+  const body = $('sheet-body');
+  clear(body);
+  $('sheet-title').textContent = title;
+  sheet.hidden = false;
+  document.body.classList.add('sheet-open');
+  $('app').inert = true;
+  body.scrollTop = 0;
+  requestAnimationFrame(() => sheet.classList.add('is-open'));
+  sheetCleanup = build(body) || null;
+  // Telefonens tilbage-knap lukker arket i stedet for at forlade siden.
+  try {
+    if (!(history.state && history.state.sheet)) history.pushState({ sheet: 1 }, '');
+  } catch {
+    /* historik er kun en hjælp */
+  }
+  $('sheet-close').focus({ preventScroll: true });
+  keepAwake(true);
+}
+
+window.addEventListener('popstate', () => {
+  if (!$('sheet').hidden) closeSheet(false, true);
+});
+
+function closeSheet(instant, fromPop) {
+  const sheet = $('sheet');
+  if (sheet.hidden) return;
+  try {
+    if (!instant && !fromPop && history.state && history.state.sheet) history.back();
+  } catch {
+    /* historik er kun en hjælp */
+  }
+  if (sheetCleanup) {
+    try {
+      sheetCleanup();
+    } catch (err) {
+      console.error(err);
+    }
+  }
+  sheetCleanup = null;
+  sheet.classList.remove('is-open');
+  document.body.classList.remove('sheet-open');
+  $('app').inert = false;
+  keepAwake(false);
+  const done = () => {
+    sheet.hidden = true;
+    clear($('sheet-body'));
+  };
+  if (instant) done();
+  else setTimeout(() => !sheet.classList.contains('is-open') && done(), 430);
+  if (lastFocus && lastFocus.focus && !instant) lastFocus.focus({ preventScroll: true });
+}
+
+function mountTool(host, toolName, ctx) {
+  const fn = TOOLS[toolName];
+  const root = h('div', { class: 'tool-root' });
+  host.append(root);
+  let cleanup = null;
+  try {
+    cleanup = fn(root, ctx) || null;
+  } catch (err) {
+    console.error(err);
+    root.append(h('p', { class: 'empty' }, 'Værktøjet kunne ikke starte. Luk og prøv igen.'));
+  }
+  return () => {
+    if (cleanup) cleanup();
+    root.remove();
+  };
+}
+
+function rulesView(g) {
+  const el = h('div', { class: 'rules' });
+  const ol = h('ol', { class: 'rsteps' });
+  g.steps.forEach((s) => ol.append(h('li', {}, s)));
+  el.append(h('h3', { class: 'tool-sub' }, 'Sådan spiller I'), ol);
+  if (g.table) {
+    const t = h('table', { class: 'rtable' }, h('caption', {}, g.table.title));
+    const tb = h('tbody');
+    g.table.rows.forEach(([a, b]) => tb.append(h('tr', {}, h('th', { scope: 'row' }, a), h('td', {}, b))));
+    t.append(tb);
+    el.append(t);
+  }
+  if (g.variants && g.variants.length) {
+    const ul = h('ul', { class: 'bullets' });
+    g.variants.forEach((v) => ul.append(h('li', {}, v)));
+    el.append(h('h3', { class: 'tool-sub' }, 'Husregler'), ul);
+  }
+  return el;
+}
+
+function openGame(g) {
+  openSheet(g.name, (body) => {
+    const intro = h('div', { class: 'ginfo' }, h('p', { class: 'ginfo-pitch' }, g.pitch), h('p', { class: 'ginfo-meta' }, `${/\d$/.test(g.players) ? g.players + ' spillere' : g.players}. ${g.gear}.`));
+    const pane = h('div', { class: 'pane' });
+    body.append(intro);
+    if (!g.tool) {
+      body.append(pane);
+      pane.append(rulesView(g));
+      return null;
+    }
+    let off = null;
+    let tab = store.get('seen:' + g.id, false) ? 'spil' : 'regler';
+    // Spillet bliver stående, mens man slår reglerne op: de to visninger skjules kun for hinanden.
+    const toolPane = h('div', {});
+    const rulesPane = h('div', {});
+    let mounted = false;
+    pane.append(toolPane, rulesPane);
+    const show = () => {
+      intro.hidden = tab === 'spil';
+      toolPane.hidden = tab !== 'spil';
+      rulesPane.hidden = tab === 'spil';
+      if (tab === 'spil' && !mounted) {
+        mounted = true;
+        store.set('seen:' + g.id, true);
+        off = mountTool(toolPane, g.tool, { game: g });
+      }
+      if (tab !== 'spil') {
+        clear(rulesPane).append(rulesView(g), h('button', { class: 'btn btn-accent btn-block', type: 'button', onclick: () => {
+          tab = 'spil';
+          drawTabs();
+          show();
+        } }, mounted ? 'Tilbage til spillet' : g.toolLabel || 'Start spillet'));
+      }
+    };
+    const tabsHost = h('div', {});
+    const drawTabs = () =>
+      clear(tabsHost).append(
+        segmented([['spil', g.toolLabel ? 'Værktøj' : 'Spil'], ['regler', 'Regler']], tab, (v) => {
+          tab = v;
+          show();
+        }, 'Visning'),
+      );
+    drawTabs();
+    body.append(tabsHost, pane);
+    show();
+    return () => off && off();
+  });
+}
+
+function openTool(title, toolName, ctx) {
+  openSheet(title, (body) => mountTool(body, toolName, ctx));
+}
+
+function openPlayers() {
+  openSheet('Spillere', (body) => {
+    const ed = playerEditor();
+    let armed = 0;
+    const wipe = h('button', { class: 'btn btn-ghost btn-block', type: 'button', onclick: () => {
+      if (!armed) {
+        wipe.textContent = 'Tryk igen for at rydde';
+        armed = setTimeout(() => {
+          armed = 0;
+          wipe.textContent = 'Ryd alle';
+        }, 3000);
+        return;
+      }
+      clearTimeout(armed);
+      armed = 0;
+      wipe.textContent = 'Ryd alle';
+      players.set([]);
+    } }, 'Ryd alle');
+    body.append(
+      h('p', { class: 'ginfo-meta' }, 'Rækkefølgen er turrækkefølgen. Navnene gemmes kun på denne telefon.'),
+      ed,
+      h('div', { class: 'tool-actions' },
+        h('button', { class: 'btn btn-ghost btn-block', type: 'button', onclick: () => {
+          players.set(shuffle(players.list()));
+          toast('Rækkefølgen er blandet');
+        } }, 'Bland rækkefølgen'),
+        wipe,
+      ),
+      h('h3', { class: 'tool-sub' }, 'Lyd'),
+      segmented([[true, 'Lyd til'], [false, 'Lyd fra']], settings.sound, (v) => (settings.sound = v), 'Lyd'),
+      h('h3', { class: 'tool-sub' }, 'God stil ved bordet'),
+      h('ul', { class: 'bullets' },
+        h('li', {}, 'En tår er en lille slurk. Vand, sodavand og alkoholfri øl tæller lige så meget.'),
+        h('li', {}, 'Alle må sige pas til et spørgsmål eller en straf uden at forklare sig.'),
+        h('li', {}, 'Kør aldrig selv hjem, og hold øje med hinanden.'),
+      ),
+    );
+    return () => {
+      ed.cleanup();
+      clearTimeout(armed);
+    };
+  });
+}
+
+// ---------- Navigation ----------
+function setView(v) {
+  view = v;
+  document.querySelectorAll('.nav-btn[data-view]').forEach((b) => {
+    const on = b.dataset.view === view;
+    b.classList.toggle('is-on', on);
+    if (on) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  });
+  $('nav').dataset.at = view === 'kit' ? '2' : '0';
+  renderControls();
+  renderList();
+}
+function route() {
+  const hash = location.hash.replace('#', '');
+  if (hash === 'vaerktoejer') setView('kit');
+  else {
+    if (hash === 'by' || hash === 'pre') {
+      mode = hash;
+      store.set('mode', mode);
+    }
+    setView('spil');
+  }
+}
+
+function playerCount() {
+  const n = players.list().length;
+  $('players-btn').textContent = n ? `${n} ${n === 1 ? 'spiller' : 'spillere'}` : 'Tilføj spillere';
+}
+
+function init() {
+  $('hero-host').append(hero());
+  const nav = $('nav');
+  const mk = (key, label, attrs) => h('button', { class: 'nav-btn', type: 'button', ...attrs }, h('span', { class: 'nav-ico', html: NAV_ICON[key] }), h('span', {}, label));
+  add(nav, [
+    mk('spil', 'Spil', { 'data-view': 'spil', onclick: () => {
+      if (location.hash && location.hash !== '#by' && location.hash !== '#pre') location.hash = mode;
+      else setView('spil');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } }),
+    mk('terninger', 'Terninger', { onclick: () => openTool('Terninger', 'freeDice', {}) }),
+    mk('kit', 'Værktøjer', { 'data-view': 'kit', onclick: () => {
+      location.hash = 'vaerktoejer';
+      window.scrollTo({ top: 0 });
+    } }),
+    mk('folk', 'Spillere', { onclick: openPlayers }),
+    h('span', { class: 'nav-pill', 'aria-hidden': 'true' }),
+  ]);
+  $('players-btn').addEventListener('click', openPlayers);
+  $('sheet-close').addEventListener('click', () => closeSheet());
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !$('sheet').hidden) closeSheet();
+  });
+  players.subscribe(playerCount);
+  playerCount();
+  window.addEventListener('hashchange', route);
+  route();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && !$('sheet').hidden) keepAwake(true);
+  });
+}
+
+init();
