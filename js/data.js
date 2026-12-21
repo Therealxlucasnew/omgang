@@ -203,7 +203,7 @@ export const GAMES = [
     players: '3 til 10', gear: 'Kort på telefonen', level: 1, tool: 'deck', deck: 'kategorier', timer: 5, art: 'card',
     steps: [
       'Træk en kategori.',
-      'På skift nævner hver spiller én ting. Du har cirka 5 sekunder.',
+      'På skift nævner hver spiller én ting. Du har cirka 5 sekunder, eller den tid I selv vælger.',
       'Gentagelser gælder ikke.',
       'Den der går i stå tager en tår og trækker næste kategori.',
     ],

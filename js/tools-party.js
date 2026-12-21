@@ -1,8 +1,8 @@
 // Kortbunker, flaske, tilfældig spiller, fingervælger, mønt, timer, pointtavle, hold, turnering,
 // tegnelærred, 21-regler, Buzz, Kaptajn Bølle og Paranoia.
-import { h, clear, shuffle, rnd, pick, players, playersGate, holdButton, segmented, countdown321, timerRing, confetti, countUp, pop, buzz, beep, store, plural, reducedMotion } from './ui.js?v=mxxipsxq';
-import { DECKS, DRAW_WORDS, BOLLE_STEPS } from './data.js?v=mxxipsxq';
-import { createBottle } from './three-stage.js?v=mxxipsxq';
+import { h, clear, shuffle, rnd, pick, players, playersGate, holdButton, segmented, countdown321, timerRing, confetti, countUp, pop, buzz, beep, store, plural, reducedMotion } from './ui.js?v=mxxisv35';
+import { DECKS, DRAW_WORDS, BOLLE_STEPS } from './data.js?v=mxxisv35';
+import { createBottle } from './three-stage.js?v=mxxisv35';
 
 const btn = (label, onclick, cls = 'btn btn-accent btn-block') => h('button', { class: cls, type: 'button', onclick }, label);
 const WATER = { lead: 'Vandpause', text: 'Alle tager en tår vand.' };
@@ -77,10 +77,25 @@ export function deck(root, ctx) {
   const el = h('div', { class: 'tool' }, DECKS[g.deck].spicy ? spiceToggle(() => stack.next()) : null, stack.el);
   let ring = null;
   if (g.timer) {
-    ring = timerRing(g.timer);
-    el.append(h('div', { class: 'ring-row' }, ring.el));
-    stack.onNext = () => ring.reset(g.timer);
-    actions.append(btn(`Start ${g.timer} sekunder`, () => ring.start(g.timer)));
+    // I bestemmer selv tiden. Valget gemmes for hvert spil.
+    let secs = Math.min(60, Math.max(2, Number(store.get('tid-' + g.id, g.timer)) || g.timer));
+    ring = timerRing(secs);
+    const startBtn = btn(`Start ${secs} sekunder`, () => ring.start(secs));
+    const v = h('strong', { class: 'step-v', 'aria-live': 'polite' }, `${secs} sek`);
+    const step = (d) => () => {
+      secs = Math.min(60, Math.max(2, secs + d));
+      store.set('tid-' + g.id, secs);
+      v.textContent = `${secs} sek`;
+      startBtn.textContent = `Start ${secs} sekunder`;
+      ring.reset(secs);
+      buzz(10);
+    };
+    el.append(
+      h('div', { class: 'ring-row' }, ring.el),
+      h('div', { class: 'timepick' }, h('span', { class: 'timepick-l' }, 'Tid pr. tur'), h('button', { class: 'step-b', type: 'button', 'aria-label': 'Kortere tid', onclick: step(-1) }, '−'), v, h('button', { class: 'step-b step-plus', type: 'button', 'aria-label': 'Længere tid', onclick: step(1) }, '+')),
+    );
+    stack.onNext = () => ring.reset(secs);
+    actions.append(startBtn);
   }
   if (g.countdown) actions.append(btn('Tæl ned: 3, 2, 1', () => countdown321(g.id === 'odds' ? 'Vis' : 'Peg')));
   actions.append(btn('Næste kort', stack.next, g.timer || g.countdown ? 'btn btn-ghost btn-block' : 'btn btn-accent btn-block'));

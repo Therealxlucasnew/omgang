@@ -1,6 +1,6 @@
 // 3D-scener: terninger (med raflebæger) og flaske. Three.js hentes kun, når det skal bruges.
 // Kan telefonen ikke lave 3D, bruges flade terninger og en tegnet flaske i stedet.
-import { h, rollDie, reducedMotion, die2d, clear } from './ui.js?v=mxxipsxq';
+import { h, rollDie, reducedMotion, die2d, clear } from './ui.js?v=mxxisv35';
 
 let threePromise = null;
 function loadThree() {

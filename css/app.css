@@ -778,3 +778,8 @@ button:disabled { cursor: default; }
 .folder-nye { border-top-color: var(--ivory); }
 .folder-nye .folder-ico { color: var(--ivory); }
 @media (prefers-reduced-motion: reduce) { .search-ico, .search-head .chip-plain { transition: none; } }
+
+/* ---------- Valg af tid ---------- */
+.timepick { display: grid; grid-template-columns: 1fr auto auto auto; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; border-radius: var(--r-md); background: var(--felt-700); }
+.timepick-l { color: var(--ivory-dim); font-size: 15px; font-weight: 500; }
+.timepick .step-v { min-width: 64px; text-align: center; }
